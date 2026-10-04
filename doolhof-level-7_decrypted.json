@@ -1,0 +1,52 @@
+{
+  "bestand": "./exports/doolhof-level-7.json",
+  "leerling": "exports",
+  "level": "Level 7 — als er een bocht is (als)",
+  "doolhof": [
+    "#######",
+    "#S....#",
+    "#####.#",
+    "#####.#",
+    "#F....#",
+    "#######"
+  ],
+  "startDir": "oost",
+  "toegestaneBlokken": [
+    "vooruit",
+    "links",
+    "rechts",
+    "herhaal",
+    "als",
+    "padVooruit",
+    "padLinks",
+    "padRechts"
+  ],
+  "programma": [
+    "herhaal tot doel bereikt:",
+    "  ga vooruit",
+    "  als pad naar rechts?:",
+    "    draai rechts"
+  ],
+  "uitvoeringen": {
+    "ditLevel": 1,
+    "eersteBlokLevel": "2026-10-03T11:00:10.066Z",
+    "eindtijdstip": "2026-10-03T11:00:32.069Z",
+    "eindtijdstipBron": "doel bereikt",
+    "duurSindsEersteBlokSeconden": 22,
+    "eersteUitvoeringLevel": "2026-10-03T11:00:27.044Z",
+    "duurLevelSeconden": 5,
+    "eersteGebruik": "2026-10-03T11:00:10.066Z",
+    "minimaleWachttijdSeconden": 30,
+    "tellerBetrouwbaar": true
+  },
+  "resultaat_opnieuw_berekend": {
+    "geslaagd": true,
+    "gebotst": false,
+    "oneindigeLus": false,
+    "stappen": 13,
+    "blokken": 5,
+    "binnenBlokLimiet": true,
+    "nietToegestaneBlokken": [],
+    "komtOvereenMetBestand": true
+  }
+}

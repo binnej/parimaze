@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doolhof — programmeeropdracht</title>
+
+<!-- Blockly wordt rechtstreeks via CDN geladen. Geen build-tools nodig. -->
+<script src="https://unpkg.com/blockly/blockly.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --cream:#F7F5EF;
+    --ink:#1D2B4F;
+    --amber:#E8A33D;
+    --amber-dark:#B5762A;
+    --forest:#3F7D58;
+    --charcoal:#2B2B2E;
+    --line:#E3DFD3;
+    --white:#FFFFFF;
+    --danger:#C0503C;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/28px 28px,
+      var(--cream);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+
+  header{
+    padding:28px 32px 18px;
+    border-bottom:2px solid var(--ink);
+  }
+  header h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 4vw, 40px);
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    margin:0;
+    font-size:15px;
+    color:#4A5578;
+  }
+
+  .level-bar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+  .level-bar label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:#4A5578;
+  }
+  select{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:15px;
+    padding:8px 12px;
+    border:2px solid var(--ink);
+    border-radius:6px;
+    background:var(--white);
+    color:var(--ink);
+  }
+
+  main{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:24px;
+    padding:24px 32px 40px;
+  }
+  @media (max-width: 900px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--white);
+    border:2px solid var(--ink);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .panel-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 16px;
+    background:var(--ink);
+    color:var(--cream);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.04em;
+  }
+
+  #blocklyDiv{
+    width:100%;
+    height:480px;
+  }
+
+  .maze-wrap{
+    padding:18px;
+    display:flex;
+    justify-content:center;
+    background:#EAEAE4;
+  }
+  #mazeSvg{
+    max-width:100%;
+    height:auto;
+  }
+
+  .controls{
+    padding:16px 18px;
+    border-top:2px solid var(--ink);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:10px 20px;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    background:var(--amber);
+    color:var(--ink);
+    cursor:pointer;
+    transition:transform 0.08s ease;
+  }
+  button:hover{ transform:translateY(-1px); }
+  button:active{ transform:translateY(0); }
+  button:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+    transform:none;
+  }
+  button.secondary{
+    background:var(--white);
+  }
+
+  .block-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#4A5578;
+    margin-left:auto;
+  }
+
+  #message{
+    margin:0 18px 16px;
+    padding:12px 14px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:14px;
+    display:none;
+  }
+  #message.show{ display:block; }
+  #message.success{ background:#E4F1E8; color:var(--forest); border:2px solid var(--forest); }
+  #message.error{ background:#F7E6E2; color:var(--danger); border:2px solid var(--danger); }
+  #message.info{ background:#EDEFF7; color:var(--ink); border:2px solid var(--ink); }
+
+
+  /* ---- Donker "circuitbord"-thema ---- */
+  html,body{
+    background:
+      linear-gradient(rgba(60,90,120,.18) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(60,90,120,.18) 1px, transparent 1px) 0 0/28px 28px,
+      #16212E;
+    color:#E4EEF6;
+  }
+  header{ border-bottom:2px solid #1B8FA8; box-shadow:0 2px 14px rgba(39,211,245,.18); }
+  header p, .level-bar label, .block-count{ color:#8FA6BC; }
+  select{ background:#1C2B3D; color:#E4EEF6; border-color:#27D3F5; }
+  .panel{ background:#1C2B3D; border-color:#27D3F5; border-radius:12px; box-shadow:0 0 16px rgba(39,211,245,.22); }
+  .panel-header{ background:#142030; color:#27D3F5; border-bottom:1px solid #2E4259; }
+  .maze-wrap{ background:#1C2B3D; }
+  .controls{ border-top:1px solid #2E4259; }
+  button{ background:#27D3F5; color:#0F1A26; border:2px solid #27D3F5; }
+  button:hover{ box-shadow:0 0 10px rgba(39,211,245,.6); }
+  button.secondary{ background:transparent; color:#E4EEF6; border-color:#1B8FA8; }
+  button.secondary:hover{ border-color:#27D3F5; }
+  #message.success{ background:#123A2D; color:#8DF2BE; border-color:#2E9D6B; }
+  #message.error{ background:#40212A; color:#FFA595; border-color:#C0503C; }
+  #message.info{ background:#16303F; color:#A8E8F8; border-color:#1B8FA8; }
+
+  /* ---- Doolhof ---- */
+  #mazeSvg{ background:#182534; border:2px solid #27D3F5; border-radius:8px; box-shadow:0 0 18px rgba(39,211,245,.35); }
+  #mazeSvg .wall{ fill:#223245; stroke:#31485F; stroke-width:1; }
+  #mazeSvg .floor{ fill:#E3EBF1; stroke:#B7C7D4; stroke-width:1; }
+  #mazeSvg .floor.start{ stroke:#27D3F5; stroke-width:2.5; filter:drop-shadow(0 0 3px #27D3F5); }
+  #mazeSvg .floor.finish{ stroke:#F5A524; stroke-width:2.5; filter:drop-shadow(0 0 3px #F5A524); }
+  #mazeSvg .flag-pole{ stroke:#5B4636; stroke-width:2.5; stroke-linecap:round; }
+  #mazeSvg .flag-banner{ fill:#F5A524; stroke:#8A5A10; stroke-width:1.5; stroke-linejoin:round; }
+  #mazeSvg .foot{ fill:none; stroke:#1594B0; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  /* robotmuis */
+  /* dansje als het doel is bereikt; het draait om het midden van het muisje */
+  #pegmanBody.dance{ animation:mouseDance 1.8s ease-in-out; }
+  @keyframes mouseDance{
+    0%   { transform:rotate(0) scale(1); }
+    8%   { transform:rotate(-22deg) scale(1.15); }
+    16%  { transform:rotate(22deg) scale(1); }
+    24%  { transform:rotate(-22deg) scale(1.15); }
+    32%  { transform:rotate(22deg) scale(1); }
+    40%  { transform:rotate(0) scale(1.25); }
+    75%  { transform:rotate(720deg) scale(1.25); }
+    90%  { transform:rotate(720deg) scale(0.9); }
+    100% { transform:rotate(720deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce){ #pegmanBody.dance{ animation:none; } }
+  #mazeSvg .m-body{ fill:#EEF4F9; stroke:#22313F; stroke-width:2; stroke-linejoin:round; }
+  #mazeSvg .m-ear{ fill:#FFFFFF; stroke:#22313F; stroke-width:2; }
+  #mazeSvg .m-ear-in{ fill:#27D3F5; }
+  #mazeSvg .m-wheel{ fill:#22313F; }
+  #mazeSvg .m-tail{ fill:none; stroke:#22313F; stroke-width:2; stroke-linecap:round; }
+  #mazeSvg .m-whisker{ stroke:#22313F; stroke-width:1; stroke-linecap:round; }
+  #mazeSvg .m-eye{ fill:#27D3F5; stroke:#22313F; stroke-width:1.5; }
+  #mazeSvg .m-nose{ fill:#E8604C; stroke:#22313F; stroke-width:1; }
+  #mazeSvg .m-arrow{ fill:#1594B0; }
+
+  /* ---- Printversie: enkel lichte grijswaarden ---- */
+  .maze-wrap.bw #mazeSvg{ -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#FFFFFF; border:1px solid #888; box-shadow:none; }
+  .bw #mazeSvg .wall{ fill:#DDDDDD; stroke:#9A9A9A; }
+  .bw #mazeSvg .floor{ fill:#FFFFFF; stroke:#C4C4C4; }
+  .bw #mazeSvg .floor.start{ stroke:#555555; stroke-width:2; filter:none; }
+  .bw #mazeSvg .floor.finish{ stroke:#000000; stroke-width:2.5; filter:none; }
+  .bw #mazeSvg .flag-pole{ stroke:#000000; }
+  .bw #mazeSvg .flag-banner{ fill:#000000; stroke:#000000; }
+  .bw #mazeSvg .foot{ stroke:#666666; }
+  .bw #mazeSvg .m-body{ fill:#F0F0F0; stroke:#000000; }
+  .bw #mazeSvg .m-ear{ fill:#FFFFFF; stroke:#000000; }
+  .bw #mazeSvg .m-ear-in{ fill:#888888; }
+  .bw #mazeSvg .m-wheel{ fill:#333333; }
+  .bw #mazeSvg .m-tail, .bw #mazeSvg .m-whisker{ stroke:#000000; }
+  .bw #mazeSvg .m-eye, .bw #mazeSvg .m-nose{ fill:#000000; stroke:#000000; }
+  .bw #mazeSvg .m-arrow{ fill:#000000; }
+  .maze-wrap.bw{ background:#FFFFFF; }
+
+  #codeView{
+    margin:0; padding:14px 18px; border-top:2px solid var(--ink);
+    background:#142030; color:#E4EEF6;
+    font-family:'IBM Plex Mono', monospace; font-size:14px; line-height:1.55;
+    white-space:pre; overflow:auto; max-height:260px;
+  }
+  .speed{
+    display:flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px;
+    text-transform:uppercase; letter-spacing:0.06em; color:#8FA6BC;
+  }
+  .speed input{ width:130px; accent-color:#27D3F5; }
+  #speedLabel{ min-width:64px; text-transform:none; letter-spacing:0; color:#E4EEF6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Doolhof</h1>
+  <p>Stuur het figuurtje met blokken naar het doel.</p>
+  <div class="level-bar">
+    <label for="levelSelect">Level</label>
+    <select id="levelSelect"></select>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <div class="panel-header">
+      <span>WERKBLAD</span>
+      <span id="blockCountTop"></span>
+    </div>
+    <div id="blocklyDiv"></div>
+    <div class="controls">
+      <button id="exportBtn" class="secondary" title="Bewaar je programma als bestand">⬇ Exporteren</button>
+      <button id="importBtn" class="secondary" title="Open een eerder bewaard programma">⬆ Importeren</button>
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>DOOLHOF</span></div>
+    <div class="maze-wrap" id="mazeWrap">
+      <svg id="mazeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="message"></div>
+    <pre id="codeView" hidden></pre>
+    <div class="controls">
+      <button id="runBtn">▶ Uitvoeren</button>
+      <button id="stopBtn" class="secondary" disabled>■ Stop</button>
+      <button id="resetBtn" class="secondary">↺ Opnieuw</button>
+      <button id="codeBtn" class="secondary" aria-pressed="false" title="Toon je blokken als tekst, met inspringing zoals in Python">🐍 Toon als tekst</button>
+      <button id="printBtn" class="secondary" aria-pressed="false" title="Toon het doolhof in grijswaarden om af te drukken">🖨 Printversie</button>
+      <label class="speed" for="speedSlider">Tempo
+        <input type="range" id="speedSlider" min="0" max="100" value="32" step="1" title="Tijd per stap: links snel, rechts traag">
+        <span id="speedLabel"></span>
+      </label>
+      <span class="block-count" id="blockCount"></span>
+      <span class="block-count" id="runCount"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+// ============================================================
+//  INSTELLING: minimale wachttijd (in seconden) tussen twee uitvoeringen.
+//  De wachttijd gaat in zodra een uitvoering eindigt (of wordt gestopt).
+//  Zet op 0 om de wachttijd uit te zetten.
+// ============================================================
+const MIN_SECONDS_BETWEEN_RUNS = 30;
+
+// ============================================================
+//  PAS HIER JE EIGEN DOOLHOVEN AAN
+//  0 = muur | 1 = pad | 2 = start | 3 = finish
+//
+//  blocks (optioneel): welke blokken de leerling in dit level mag gebruiken.
+//  Laat je 'blocks' weg, dan zijn alle blokken beschikbaar.
+//    Beweging: 'vooruit', 'links', 'rechts'
+//    Lussen:   'herhaal' (herhaal tot doel bereikt), 'herhaalTot' (herhaal tot een voorwaarde waar is)
+//    Logica:   'als'            (als ... doe)
+//              'alsAnders'      (als ... doe ... anders)
+//              'alsAndersAls'   (als-blok met vrij uitbreidbare anders-als/anders-delen)
+//              'padVooruit', 'padLinks', 'padRechts'   (voorwaarden)
+//              'niet'           (draait een voorwaarde om)
+// ============================================================
+const LEVELS = [
+  {
+    name: "Level 1 — rechtdoor",
+    grid: [
+      [0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,3,0],
+      [0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 5,
+    blocks: ['vooruit'],
+  },
+  {
+    name: "Level 2 — een bocht",
+    grid: [
+      [0,0,0,0,0,0],
+      [0,2,1,1,0,0],
+      [0,0,0,1,0,0],
+      [0,0,0,1,3,0],
+      [0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 9,
+    blocks: ['vooruit', 'rechts'],
+  },
+  {
+    name: "Level 3 — gebruik een lus",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,1,1,3,0],
+      [0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 3,
+    blocks: ['vooruit', 'herhaal'],
+  },
+
+  {
+    name: "Level 4 — probeerseltje",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,1,1,1,1,3,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 3,
+    blocks: ['vooruit', 'herhaal'],
+  },
+
+  {
+    name: "Level 5 — linksaf",
+    grid: [
+      [0,0,0,0,0,0,0],
+      [0,0,0,1,1,3,0],
+      [0,0,0,1,0,0,0],
+      [0,2,1,1,0,0,0],
+      [0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 10,
+    blocks: ['vooruit', 'links', 'rechts'],
+  },
+  {
+    name: "Level 6 — een lus met meer blokken (trap)",
+    grid: [
+      [0,0,0,0,0,0],
+      [0,2,1,0,0,0],
+      [0,0,1,1,0,0],
+      [0,0,0,1,1,0],
+      [0,0,0,0,3,0],
+      [0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 6,
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal'],
+  },
+  {
+    name: "Level 7 — als er een bocht is (als)",
+    grid: [
+      [0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,0],
+      [0,0,0,0,0,1,0],
+      [0,0,0,0,0,1,0],
+      [0,3,1,1,1,1,0],
+      [0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 6,
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'padVooruit', 'padLinks', 'padRechts'],
+  },
+  {
+    name: "Level 8 — links én rechts (twee keer als)",
+    grid: [
+      [0,0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,0,0,0,0],
+      [0,0,0,0,1,0,0,0,0],
+      [0,0,0,0,1,1,1,1,0],
+      [0,0,0,0,0,0,0,1,0],
+      [0,0,0,3,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 9,
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'padVooruit', 'padLinks', 'padRechts'],
+  },
+  {
+    name: "Level 9 — de spiraal (als … anders)",
+    grid: [
+      [0,0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,1,0],
+      [0,1,1,1,1,1,0,1,0],
+      [0,1,0,0,0,1,0,1,0],
+      [0,1,0,3,1,1,0,1,0],
+      [0,1,0,0,0,0,0,1,0],
+      [0,1,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 6,
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'alsAnders', 'padVooruit', 'padLinks', 'padRechts'],
+  },
+  {
+    name: "Uitdaging 1 — doodlopende wegen",
+    grid: [
+      [0,0,0,0,0,0,0,0,0],
+      [0,2,1,1,1,1,1,1,0],
+      [0,0,0,1,0,0,0,0,0],
+      [0,1,0,1,0,1,1,1,0],
+      [0,1,0,1,0,1,0,1,0],
+      [0,1,1,1,1,1,0,3,0],
+      [0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 9,
+  },
+  {
+    name: "Uitdaging 2 — het grote doolhof",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,0,1,1,1,1,1,1,1,1,1,0],
+      [0,1,0,1,0,0,0,0,0,0,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,1,1,0],
+      [0,0,0,0,0,1,0,1,0,1,0,0,0],
+      [0,1,1,1,1,1,0,1,0,1,0,1,0],
+      [0,0,0,1,0,0,0,1,0,1,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,0,1,0],
+      [0,1,0,0,0,0,0,0,0,1,0,1,0],
+      [0,1,1,1,1,1,1,1,1,1,1,3,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 9,
+  },
+  {
+    name: "Uitdaging 3 — het labyrint",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,3,0,1,1,1,1,1,1,1,0,2,1,1,0],
+      [0,1,0,1,0,0,0,0,0,1,0,0,0,1,0],
+      [0,1,0,1,1,1,0,1,0,1,0,1,1,1,0],
+      [0,1,0,0,0,1,0,1,0,1,0,1,0,0,0],
+      [0,1,1,1,1,1,0,1,1,1,0,1,1,1,0],
+      [0,0,0,0,0,0,0,1,0,0,0,0,0,1,0],
+      [0,1,1,1,1,1,0,1,1,1,0,1,1,1,0],
+      [0,1,0,0,0,1,0,0,0,1,0,1,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,0,1,0,1,0],
+      [0,0,0,1,0,1,0,0,0,1,0,1,0,1,0],
+      [0,1,1,1,0,1,0,1,1,1,0,1,0,1,0],
+      [0,1,0,0,0,1,0,1,0,0,0,1,0,1,0],
+      [0,1,1,1,0,1,1,1,1,1,1,1,0,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 12,
+  },
+  {
+    name: "Uitdaging 4 — het brede labyrint",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,3,1,1,0,1,1,1,1,1,1,1,1,1,1,1,0,2,1,1,0],
+      [0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0],
+      [0,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0],
+      [0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0],
+      [0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,0],
+      [0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0],
+      [0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0],
+      [0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,0],
+      [0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0],
+      [0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "oost",
+    maxBlocks: 12,
+  },
+  {
+    name: "Uitdaging 5 — het reuzenlabyrint",
+    grid: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,3,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0],
+      [0,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0],
+      [0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0],
+      [0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0],
+      [0,1,0,1,1,1,0,2,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,0],
+      [0,1,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0],
+      [0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0],
+      [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0],
+      [0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0],
+      [0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0],
+      [0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0],
+      [0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0],
+      [0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0],
+      [0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0],
+      [0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0],
+      [0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0],
+      [0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+    startDir: "zuid",
+    maxBlocks: 12,
+  },
+
+];
+// ============================================================
+
+const DIR = { noord: 0, oost: 1, zuid: 2, west: 3 };
+const DELTAS = [ {dr:-1,dc:0}, {dr:0,dc:1}, {dr:1,dc:0}, {dr:0,dc:-1} ];
+const TILE = 46;
+const MAX_ACTIONS = 3000;
+const MAX_LOOP_CHECKS = 5000;
+
+class MazeStop extends Error {}
+class MazeLimit extends Error {}
+
+let workspace = null;
+let currentLevel = null;
+let startRow, startCol, startDirNum;
+let simState, actions, steps, idle, reachedGoal, crashed;
+let limitOn = false;   // alleen bij het narekenen (export) geldt een maximum aantal stappen
+const GeneratorFunction = Object.getPrototypeOf(function*(){}).constructor;
+const footKeys = new Set();
+let animTimer = null;
+
+const levelSelect = document.getElementById('levelSelect');
+const runBtn = document.getElementById('runBtn');
+const resetBtn = document.getElementById('resetBtn');
+const stopBtn = document.getElementById('stopBtn');
+const speedSlider = document.getElementById('speedSlider');
+const speedLabel = document.getElementById('speedLabel');
+const messageEl = document.getElementById('message');
+const blockCountEl = document.getElementById('blockCount');
+const blockCountTopEl = document.getElementById('blockCountTop');
+const runCountEl = document.getElementById('runCount');
+const svg = document.getElementById('mazeSvg');
+
+// ---------- Custom blokken ----------
+Blockly.Blocks['maze_move_forward'] = { init: function(){
+  this.jsonInit({ message0:"ga vooruit", previousStatement:null, nextStatement:null,
+    colour:"#2F7FB5", tooltip:"Beweeg één stap in de richting waar je naar kijkt." });
+}};
+Blockly.Blocks['maze_turn_left'] = { init: function(){
+  this.jsonInit({ message0:"draai links ↺", previousStatement:null, nextStatement:null,
+    colour:"#2F7FB5", tooltip:"Draai 90° naar links." });
+}};
+Blockly.Blocks['maze_turn_right'] = { init: function(){
+  this.jsonInit({ message0:"draai rechts ↻", previousStatement:null, nextStatement:null,
+    colour:"#2F7FB5", tooltip:"Draai 90° naar rechts." });
+}};
+Blockly.Blocks['maze_repeat_until_goal'] = { init: function(){
+  this.jsonInit({
+    message0:"herhaal tot doel bereikt %1 %2",
+    args0:[{type:"input_dummy"},{type:"input_statement", name:"DO"}],
+    previousStatement:null, nextStatement:null, colour:"#D98E2B",
+    tooltip:"Herhaalt de blokken erin, tot het doel bereikt is." });
+}};
+Blockly.Blocks['maze_repeat_until'] = { init: function(){
+  this.jsonInit({
+    message0:"herhaal tot %1 %2 %3",
+    args0:[{type:"input_value", name:"COND", check:"Boolean"},{type:"input_dummy"},{type:"input_statement", name:"DO"}],
+    previousStatement:null, nextStatement:null, colour:"#D98E2B",
+    tooltip:"Herhaalt de blokken erin, tot de voorwaarde waar is. Is het doel bereikt, dan stopt het programma." });
+}};
+Blockly.Blocks['maze_path_forward'] = { init: function(){
+  this.jsonInit({ message0:"pad recht vooruit?", output:"Boolean", colour:"#2E9D6B" });
+}};
+Blockly.Blocks['maze_path_left'] = { init: function(){
+  this.jsonInit({ message0:"pad naar links?", output:"Boolean", colour:"#2E9D6B" });
+}};
+Blockly.Blocks['maze_path_right'] = { init: function(){
+  this.jsonInit({ message0:"pad naar rechts?", output:"Boolean", colour:"#2E9D6B" });
+}};
+
+Blockly.JavaScript.forBlock['maze_move_forward'] = () => 'moveForward();\nyield;\n';
+Blockly.JavaScript.forBlock['maze_turn_left'] = () => 'turnLeft();\nyield;\n';
+Blockly.JavaScript.forBlock['maze_turn_right'] = () => 'turnRight();\nyield;\n';
+Blockly.JavaScript.forBlock['maze_repeat_until_goal'] = function(block){
+  const body = Blockly.JavaScript.statementToCode(block, 'DO');
+  return 'while (!isDone()) {\n' + body + '}\n';
+};
+Blockly.JavaScript.forBlock['maze_repeat_until'] = function(block){
+  const cond = Blockly.JavaScript.valueToCode(block, 'COND', Blockly.JavaScript.ORDER_NONE) || 'false';
+  const body = Blockly.JavaScript.statementToCode(block, 'DO');
+  return 'while (!(loopCheck(), ' + cond + ')) {\n' + body + '}\n';
+};
+Blockly.JavaScript.forBlock['maze_path_forward'] = () => ['pathForward()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
+Blockly.JavaScript.forBlock['maze_path_left'] = () => ['pathLeft()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
+Blockly.JavaScript.forBlock['maze_path_right'] = () => ['pathRight()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
+
+// Nederlandse teksten voor het "als ... doe"-blok
+Object.assign(Blockly.Msg, {
+  LOGIC_NEGATE_TITLE: 'niet %1', LOGIC_NEGATE_TOOLTIP: 'Waar als de voorwaarde niet waar is, en andersom.',
+  CONTROLS_IF_MSG_IF: 'als', CONTROLS_IF_MSG_THEN: 'doe', CONTROLS_IF_MSG_ELSE: 'anders', CONTROLS_IF_MSG_ELSEIF: 'anders als',
+  CONTROLS_IF_IF_TITLE_IF: 'als', CONTROLS_IF_ELSEIF_TITLE_ELSEIF: 'anders als', CONTROLS_IF_ELSE_TITLE_ELSE: 'anders',
+  CONTROLS_IF_TOOLTIP_1: 'Als de voorwaarde waar is, voer dan de blokken uit.',
+  CONTROLS_IF_TOOLTIP_2: 'Als de voorwaarde waar is, voer dan het eerste deel uit. Anders voer je het tweede deel uit.',
+  CONTROLS_IF_TOOLTIP_3: 'Als de eerste voorwaarde waar is, voer dan het eerste deel uit. Anders, als de tweede voorwaarde waar is, voer je het tweede deel uit.',
+  CONTROLS_IF_TOOLTIP_4: 'Voert het deel uit van de eerste voorwaarde die waar is. Is geen enkele waar, dan volgt het laatste "anders"-deel.',
+  CONTROLS_IF_IF_TOOLTIP: 'Voeg delen toe, verwijder of herschik ze om dit "als"-blok aan te passen.',
+  CONTROLS_IF_ELSEIF_TOOLTIP: 'Voeg een extra voorwaarde toe aan het "als"-blok.',
+  CONTROLS_IF_ELSE_TOOLTIP: 'Voeg een laatste "anders"-deel toe aan het "als"-blok.',
+});
+
+// Donker werkblad passend bij het doolhof
+const DOOLHOF_THEME = Blockly.Theme.defineTheme('doolhof', {
+  base: Blockly.Themes.Classic,
+  componentStyles: {
+    workspaceBackgroundColour: '#1A2838',
+    toolboxBackgroundColour: '#142030',
+    toolboxForegroundColour: '#E4EEF6',
+    flyoutBackgroundColour: '#223347',
+    flyoutForegroundColour: '#E4EEF6',
+    flyoutOpacity: 1,
+    scrollbarColour: '#4A6580',
+    scrollbarOpacity: 0.6,
+    insertionMarkerColour: '#FFFFFF',
+    insertionMarkerOpacity: 0.3,
+    cursorColour: '#27D3F5',
+  },
+});
+
+// Alle beschikbare blokken, ingedeeld in categorieën. Per level kiest 'blocks' er een deel uit.
+const TOOLBOX_CATEGORIES = [
+  { name:"Beweging", colour:"#2F7FB5", items:['vooruit','links','rechts'] },
+  { name:"Lussen",   colour:"#D98E2B", items:['herhaal','herhaalTot'] },
+  { name:"Logica",   colour:"#2E9D6B", items:['als','alsAnders','alsAndersAls','padVooruit','padLinks','padRechts','niet'] },
+];
+const TOOLBOX_BLOCKS = {
+  vooruit:      { kind:"block", type:"maze_move_forward" },
+  links:        { kind:"block", type:"maze_turn_left" },
+  rechts:       { kind:"block", type:"maze_turn_right" },
+  herhaal:      { kind:"block", type:"maze_repeat_until_goal" },
+  herhaalTot:   { kind:"block", type:"maze_repeat_until" },
+  als:          { kind:"block", type:"controls_if" },
+  alsAnders:    { kind:"block", type:"controls_if", extraState:{ hasElse:true } },
+  alsAndersAls: { kind:"block", type:"controls_if", extraState:{ elseIfCount:1, hasElse:true } },
+  padVooruit:   { kind:"block", type:"maze_path_forward" },
+  padLinks:     { kind:"block", type:"maze_path_left" },
+  padRechts:    { kind:"block", type:"maze_path_right" },
+  niet:         { kind:"block", type:"logic_negate" },
+};
+const ALL_BLOCK_KEYS = Object.keys(TOOLBOX_BLOCKS);
+
+function allowedBlocks(level){
+  return new Set(level.blocks || ALL_BLOCK_KEYS);
+}
+function toolboxFor(level){
+  const allowed = allowedBlocks(level);
+  return {
+    kind: "categoryToolbox",
+    contents: TOOLBOX_CATEGORIES
+      .map(c => ({ kind:"category", name:c.name, colour:c.colour,
+                   contents: c.items.filter(k => allowed.has(k)).map(k => TOOLBOX_BLOCKS[k]) }))
+      .filter(c => c.contents.length),
+  };
+}
+
+// Mag dit blok in het huidige level? (Het toolbox houdt leerlingen al tegen; dit controleert geïmporteerde programma's.)
+const BLOCK_KEY_BY_TYPE = {
+  maze_move_forward:'vooruit', maze_turn_left:'links', maze_turn_right:'rechts',
+  maze_repeat_until_goal:'herhaal', maze_repeat_until:'herhaalTot',
+  maze_path_forward:'padVooruit', maze_path_left:'padLinks', maze_path_right:'padRechts', logic_negate:'niet',
+};
+function blockAllowed(b, allowed){
+  if (b.type === 'controls_if'){
+    if (allowed.has('alsAndersAls')) return true;
+    if (b.getInput('IF1')) return false;
+    return allowed.has(b.getInput('ELSE') ? 'alsAnders' : 'als');
+  }
+  return allowed.has(BLOCK_KEY_BY_TYPE[b.type]);
+}
+// Zonder 'alsAndersAls' krijgt een als-blok geen tandwieltje om het uit te breiden.
+function lockIfMutators(e){
+  if (e.type !== Blockly.Events.BLOCK_CREATE || allowedBlocks(currentLevel).has('alsAndersAls')) return;
+  for (const id of e.ids || []){
+    const b = workspace.getBlockById(id);
+    if (!b || b.type !== 'controls_if') continue;
+    try { if (b.removeIcon) b.removeIcon('mutator'); else if (b.setMutator) b.setMutator(null); }
+    catch (err){ console.error(err); }
+  }
+}
+
+// ---------- Maze-logica ----------
+function isOpen(r, c){
+  const grid = currentLevel.grid;
+  if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length) return false;
+  return grid[r][c] !== 0;
+}
+function findMarker(value){
+  const grid = currentLevel.grid;
+  for (let r = 0; r < grid.length; r++)
+    for (let c = 0; c < grid[r].length; c++)
+      if (grid[r][c] === value) return { r, c };
+  return null;
+}
+function moveForward(){
+  steps++; idle = 0;
+  if (limitOn && steps > MAX_ACTIONS) throw new MazeLimit();
+  const d = DELTAS[simState.dir];
+  const nr = simState.row + d.dr, nc = simState.col + d.dc;
+  if (!isOpen(nr, nc)){
+    crashed = true;
+    actions.push({ type:'crash' });
+    throw new MazeStop();
+  }
+  simState.row = nr; simState.col = nc;
+  actions.push({ type:'move', row:nr, col:nc, dir:simState.dir });
+  if (currentLevel.grid[nr][nc] === 3) reachedGoal = true;
+}
+function turnLeft(){
+  steps++; idle = 0;
+  if (limitOn && steps > MAX_ACTIONS) throw new MazeLimit();
+  simState.dir = (simState.dir + 3) % 4;
+  actions.push({ type:'turn', dir:simState.dir });
+}
+function turnRight(){
+  steps++; idle = 0;
+  if (limitOn && steps > MAX_ACTIONS) throw new MazeLimit();
+  simState.dir = (simState.dir + 1) % 4;
+  actions.push({ type:'turn', dir:simState.dir });
+}
+function pathForward(){ const d = DELTAS[simState.dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
+function pathLeft(){ const dir=(simState.dir+3)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
+function pathRight(){ const dir=(simState.dir+1)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
+function isDone(){
+  // veel controles zonder dat er iets beweegt: de lus doet niets en zou de pagina laten vastlopen
+  idle++;
+  if (idle > MAX_LOOP_CHECKS) throw new MazeLimit();
+  return reachedGoal;
+}
+// Voor "herhaal tot <voorwaarde>": zelfde bewaking, en bij het doel stopt het programma.
+function loopCheck(){
+  idle++;
+  if (idle > MAX_LOOP_CHECKS) throw new MazeLimit();
+  if (reachedGoal) throw new MazeStop();
+}
+
+// ---------- Tekenen ----------
+function buildMazeSvg(){
+  const grid = currentLevel.grid;
+  const rows = grid.length, cols = grid[0].length;
+  svg.setAttribute('viewBox', `0 0 ${cols*TILE} ${rows*TILE}`);
+  svg.setAttribute('width', cols*TILE);
+  svg.setAttribute('height', rows*TILE);
+  svg.innerHTML = '';
+
+  const ns = 'http://www.w3.org/2000/svg';
+
+  for (let r = 0; r < rows; r++){
+    for (let c = 0; c < cols; c++){
+      const val = grid[r][c];
+      const x = c*TILE, y = r*TILE;
+
+      const rect = document.createElementNS(ns,'rect');
+      rect.setAttribute('x', x); rect.setAttribute('y', y);
+      rect.setAttribute('width', TILE); rect.setAttribute('height', TILE);
+      if (val === 0){ rect.setAttribute('class', 'wall'); }
+      else {
+        rect.setAttribute('x', x+2); rect.setAttribute('y', y+2);
+        rect.setAttribute('width', TILE-4); rect.setAttribute('height', TILE-4);
+        rect.setAttribute('rx', 5);
+        rect.setAttribute('class', 'floor' + (val === 2 ? ' start' : val === 3 ? ' finish' : ''));
+      }
+      svg.appendChild(rect);
+
+      if (val === 3){
+        const flag = document.createElementNS(ns,'g');
+        const pole = document.createElementNS(ns,'line');
+        pole.setAttribute('x1', x+TILE/2); pole.setAttribute('y1', y+TILE*0.15);
+        pole.setAttribute('x2', x+TILE/2); pole.setAttribute('y2', y+TILE*0.85);
+        pole.setAttribute('class', 'flag-pole');
+        flag.appendChild(pole);
+        const banner = document.createElementNS(ns,'polygon');
+        const px = x+TILE/2, py = y+TILE*0.15;
+        banner.setAttribute('points', `${px},${py} ${px+TILE*0.32},${py+TILE*0.11} ${px},${py+TILE*0.22}`);
+        banner.setAttribute('class', 'flag-banner');
+        flag.appendChild(banner);
+        svg.appendChild(flag);
+      }
+    }
+  }
+
+  const footG = document.createElementNS('http://www.w3.org/2000/svg','g');
+  footG.setAttribute('id','footprints');
+  svg.appendChild(footG);
+
+  const pegman = document.createElementNS('http://www.w3.org/2000/svg','g');
+  pegman.setAttribute('id','pegman');
+
+  // robotmuis, getekend van boven en kijkend naar het noorden (boven).
+  // Snuit met neus, oogjes en een pijl wijzen vooruit; staart en wieltjes zitten achteraan.
+  const u = (v) => (v*TILE).toFixed(2);
+  pegman.innerHTML = `<g id="pegmanBody">
+    <path class="m-tail" d="M0,${u(0.30)} C${u(0.14)},${u(0.38)} ${u(-0.12)},${u(0.40)} ${u(0.05)},${u(0.48)}"/>
+    <rect class="m-wheel" x="${u(-0.30)}" y="${u(0.00)}" width="${u(0.10)}" height="${u(0.28)}" rx="${u(0.04)}"/>
+    <rect class="m-wheel" x="${u(0.20)}" y="${u(0.00)}" width="${u(0.10)}" height="${u(0.28)}" rx="${u(0.04)}"/>
+    <circle class="m-ear" cx="${u(-0.19)}" cy="${u(-0.12)}" r="${u(0.10)}"/>
+    <circle class="m-ear" cx="${u(0.19)}" cy="${u(-0.12)}" r="${u(0.10)}"/>
+    <circle class="m-ear-in" cx="${u(-0.19)}" cy="${u(-0.12)}" r="${u(0.045)}"/>
+    <circle class="m-ear-in" cx="${u(0.19)}" cy="${u(-0.12)}" r="${u(0.045)}"/>
+    <path class="m-body" d="M0,${u(-0.42)} C${u(0.12)},${u(-0.36)} ${u(0.21)},${u(-0.14)} ${u(0.21)},${u(0.08)} C${u(0.21)},${u(0.24)} ${u(0.11)},${u(0.32)} 0,${u(0.32)} C${u(-0.11)},${u(0.32)} ${u(-0.21)},${u(0.24)} ${u(-0.21)},${u(0.08)} C${u(-0.21)},${u(-0.14)} ${u(-0.12)},${u(-0.36)} 0,${u(-0.42)} Z"/>
+    <line class="m-whisker" x1="${u(0.04)}" y1="${u(-0.30)}" x2="${u(0.26)}" y2="${u(-0.36)}"/>
+    <line class="m-whisker" x1="${u(0.04)}" y1="${u(-0.26)}" x2="${u(0.26)}" y2="${u(-0.26)}"/>
+    <line class="m-whisker" x1="${u(-0.04)}" y1="${u(-0.30)}" x2="${u(-0.26)}" y2="${u(-0.36)}"/>
+    <line class="m-whisker" x1="${u(-0.04)}" y1="${u(-0.26)}" x2="${u(-0.26)}" y2="${u(-0.26)}"/>
+    <circle class="m-eye" cx="${u(-0.075)}" cy="${u(-0.19)}" r="${u(0.05)}"/>
+    <circle class="m-eye" cx="${u(0.075)}" cy="${u(-0.19)}" r="${u(0.05)}"/>
+    <circle class="m-nose" cx="0" cy="${u(-0.385)}" r="${u(0.04)}"/>
+    <polygon class="m-arrow" points="0,${u(-0.07)} ${u(0.09)},${u(0.07)} ${u(-0.09)},${u(0.07)}"/>
+  </g>`;
+
+  svg.appendChild(pegman);
+}
+function stopDance(){
+  const body = document.getElementById('pegmanBody');
+  if (body) body.classList.remove('dance');
+}
+function startDance(){
+  const body = document.getElementById('pegmanBody');
+  if (!body) return;
+  body.classList.remove('dance');
+  void body.getBoundingClientRect();   // animatie opnieuw laten beginnen
+  body.classList.add('dance');
+}
+function placePegman(row, col, dir){
+  const pegman = document.getElementById('pegman');
+  const x = col*TILE + TILE/2, y = row*TILE + TILE/2;
+  const deg = dir*90;
+  pegman.setAttribute('transform', `translate(${x},${y}) rotate(${deg})`);
+}
+function addFootprint(row, col, dir){
+  const key = row + ',' + col + ',' + dir;
+  if (footKeys.has(key)) return;   // niet dubbel tekenen als het figuurtje blijft rondlopen
+  footKeys.add(key);
+  const footG = document.getElementById('footprints');
+  const arrow = document.createElementNS('http://www.w3.org/2000/svg','path');
+  arrow.setAttribute('d', 'M-9,0 H9 M3,-6 L9,0 L3,6');
+  arrow.setAttribute('transform', `translate(${col*TILE+TILE/2},${row*TILE+TILE/2}) rotate(${(dir-1)*90})`);
+  arrow.setAttribute('class', 'foot');
+  footG.appendChild(arrow);
+}
+
+// ---------- Uitvoeren & animeren ----------
+function showMessage(text, type){
+  messageEl.textContent = text;
+  messageEl.className = 'show ' + type;
+}
+function hideMessage(){
+  messageEl.className = '';
+}
+
+// Zet de simulatie klaar en geeft het programma terug als generator (één 'yield' per actie).
+function makeProgram(){
+  const code = Blockly.JavaScript.workspaceToCode(workspace);
+  simState = { row: startRow, col: startCol, dir: startDirNum };
+  actions = [];
+  steps = 0; idle = 0; reachedGoal = false; crashed = false;
+  const fn = new GeneratorFunction('moveForward','turnLeft','turnRight','pathForward','pathLeft','pathRight','isDone','loopCheck', code);
+  return fn(moveForward, turnLeft, turnRight, pathForward, pathLeft, pathRight, isDone, loopCheck);
+}
+
+// Rekent het programma in één keer door (zonder animatie), met stappenlimiet. Geeft 'ok', 'limit' of 'error'.
+function simulate(){
+  limitOn = true;
+  try {
+    const prog = makeProgram();
+    let n = 0;
+    while (!prog.next().done) if (++n > MAX_ACTIONS) throw new MazeLimit();
+  } catch (e){
+    if (e instanceof MazeStop) return 'ok';
+    if (e instanceof MazeLimit) return 'limit';
+    console.error(e);
+    return 'error';
+  } finally {
+    limitOn = false;
+  }
+  return 'ok';
+}
+
+// Tempo: slider 0..100 loopt logaritmisch van 0,1 s tot 5 s per stap.
+let currentTick = null;
+function stepDelay(){ return Math.round(100 * Math.pow(50, speedSlider.value / 100)); }
+function updateSpeed(){
+  speedLabel.textContent = (stepDelay() / 1000).toFixed(2).replace('.', ',') + ' s/stap';
+  if (animTimer){   // direct toepassen terwijl het programma loopt
+    clearInterval(animTimer);
+    animTimer = setInterval(currentTick, stepDelay());
+  }
+}
+speedSlider.addEventListener('input', updateSpeed);
+updateSpeed();
+
+let isRunning = false;
+function setRunning(on){
+  isRunning = on;
+  stopBtn.disabled = !on;
+  updateRunBtn();
+}
+
+function renderAction(a){
+  if (a.type === 'move'){
+    lastPos = { row:a.row, col:a.col };
+    placePegman(a.row, a.col, a.dir);
+    addFootprint(a.row, a.col, a.dir);
+  } else if (a.type === 'turn'){
+    placePegman(lastPos.row, lastPos.col, a.dir);
+  }
+}
+
+// Het programma loopt stap voor stap (één actie per tik) en blijft doorgaan tot het klaar is
+// of de leerling op Stop drukt.
+function runCode(){
+  if (animTimer) return;
+  const left = cooldownLeft();
+  if (left > 0){
+    showMessage(`Wacht nog ${Math.ceil(left / 1000)} seconden voordat je opnieuw uitvoert.`, 'info');
+    updateRunBtn();
+    return;
+  }
+  hideMessage();
+
+  limitOn = false;
+  let prog;
+  try { prog = makeProgram(); }
+  catch (e){
+    console.error(e);
+    showMessage('Er ging iets mis in je programma.', 'error');
+    return;
+  }
+
+  recordRunStart();
+  setRunning(true);
+  let hinted = false;
+  currentTick = () => {
+    let finished = false, problem = null;
+    try { finished = prog.next().done; }
+    catch (e){
+      finished = true;
+      if (e instanceof MazeLimit) problem = 'stuck';
+      else if (!(e instanceof MazeStop)){ console.error(e); problem = 'error'; }
+    }
+    actions.forEach(renderAction);
+    actions = [];
+
+    if (!finished){
+      if (!hinted && steps >= 60){
+        hinted = true;
+        showMessage('Het programma loopt nog. Druk op Stop als je wilt stoppen.', 'info');
+      }
+      return;
+    }
+    clearInterval(animTimer);
+    animTimer = null;
+    recordRunEnd();
+    setRunning(false);
+    if (problem === 'stuck') showMessage('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
+    else if (problem === 'error') showMessage('Er ging iets mis in je programma.', 'error');
+    else if (reachedGoal){ showMessage('Doel bereikt! 🎉', 'success'); recordGoal(); startDance(); }
+    else if (crashed) showMessage('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
+    else showMessage('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');
+  };
+  animTimer = setInterval(currentTick, stepDelay());
+}
+
+function stopCode(){
+  if (!animTimer) return;
+  clearInterval(animTimer);
+  animTimer = null;
+  recordRunEnd();
+  setRunning(false);
+  showMessage('Programma gestopt.', 'info');
+}
+
+// houdt de laatst gekende positie bij zodat 'turn'-acties weten waar ze moeten draaien
+let lastPos = { row:0, col:0 };
+
+function resetView(){
+  if (animTimer){ clearInterval(animTimer); animTimer = null; recordRunEnd(); }
+  setRunning(false);
+  hideMessage();
+  stopDance();
+  document.getElementById('footprints').innerHTML = '';
+  footKeys.clear();
+  lastPos = { row: startRow, col: startCol };
+  placePegman(startRow, startCol, startDirNum);
+
+}
+
+// ---------- Level laden ----------
+function loadLevel(index){
+  currentLevel = LEVELS[index];
+  const start = findMarker(2);
+  const finish = findMarker(3);
+  if (!start || !finish){
+    alert('Dit level mist een startpositie (2) of finish (3) in het grid.');
+    return;
+  }
+  const onbekend = (currentLevel.blocks || []).filter(k => !(k in TOOLBOX_BLOCKS));
+  if (onbekend.length) alert('Dit level noemt onbekende blokken in "blocks": ' + onbekend.join(', '));
+  startRow = start.r; startCol = start.c;
+  startDirNum = DIR[currentLevel.startDir] ?? 1;
+
+  buildMazeSvg();
+  resetView();
+
+  if (workspace) workspace.dispose();
+  workspace = Blockly.inject('blocklyDiv', {
+    toolbox: toolboxFor(currentLevel),
+    theme: DOOLHOF_THEME,
+    trashcan: true,
+    scrollbars: true,
+    maxBlocks: currentLevel.maxBlocks || Infinity,
+    grid: { spacing: 20, length: 3, colour: '#2B3D52', snap: true },
+    zoom: { controls: true, wheel: true, startScale: 0.9 },
+  });
+  workspace.addChangeListener(updateBlockCount);
+  workspace.addChangeListener(updateRunBtn);
+  workspace.addChangeListener(noteFirstBlock);
+  workspace.addChangeListener(lockIfMutators);
+  workspace.addChangeListener(e => { if (!e.isUiEvent) updateCodeView(); });
+  updateBlockCount();
+  updateRunCount();
+  updateCodeView();
+}
+
+function updateBlockCount(){
+  if (!workspace) return;
+  const used = workspace.getAllBlocks(false).length;
+  const max = currentLevel.maxBlocks;
+  const text = max ? `Blokken: ${used} / ${max}` : `Blokken: ${used}`;
+  blockCountEl.textContent = text;
+  blockCountTopEl.textContent = text;
+}
+
+// ---------- Init ----------
+LEVELS.forEach((lvl, i) => {
+  const opt = document.createElement('option');
+  opt.value = i; opt.textContent = lvl.name;
+  levelSelect.appendChild(opt);
+});
+levelSelect.addEventListener('change', () => loadLevel(Number(levelSelect.value)));
+runBtn.addEventListener('click', runCode);
+resetBtn.addEventListener('click', resetView);
+stopBtn.addEventListener('click', stopCode);
+
+
+// ---------- Printversie (grijswaarden) ----------
+const printBtn = document.getElementById('printBtn');
+const mazeWrap = document.getElementById('mazeWrap');
+printBtn.addEventListener('click', () => {
+  const on = mazeWrap.classList.toggle('bw');
+  printBtn.setAttribute('aria-pressed', on);
+  printBtn.textContent = on ? '🎨 Terug naar kleur' : '🖨 Printversie';
+});
+
+// ---------- Programma exporteren / importeren ----------
+// Bestandsformaat (versie 2): { format, versie, data, hash }
+//   data = Base64 van een JSON-pakket (doolhof, programma, uitvoeringen, resultaat)
+//   hash = SHA-256 van (HASH_SALT + data). Zo zie je of het bestand is aangepast.
+// Let op: dit is een controle tegen per-ongeluk of snel knoeien, geen echte beveiliging.
+const FORMAT_ID = 'doolhof-programma';
+const HASH_SALT = 'doolhof-v2';
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importInput = document.getElementById('importInput');
+
+function sha256(msg){
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const K = [], H = [];
+  for (let n = 2, c = 0; c < 64; n++){
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0){ prime = false; break; }
+    if (!prime) continue;
+    if (c < 8) H[c] = Math.floor((Math.sqrt(n) % 1) * 4294967296);
+    K[c++] = Math.floor((Math.cbrt(n) % 1) * 4294967296);
+  }
+  const bytes = new TextEncoder().encode(msg);
+  const l = bytes.length;
+  const nBlocks = (l + 9 + 63) >> 6;
+  const buf = new Uint8Array(nBlocks * 64);
+  buf.set(bytes);
+  buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, Math.floor(l * 8 / 4294967296));
+  dv.setUint32(buf.length - 4, (l * 8) >>> 0);
+  const h = H.slice();
+  const w = new Array(64);
+  for (let blk = 0; blk < nBlocks; blk++){
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(blk * 64 + i * 4);
+    for (let i = 16; i < 64; i++){
+      const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++){
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    const v = [a, b, c, d, e, f, g, hh];
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + v[i]) | 0;
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+if (sha256('abc') !== 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  console.error('SHA-256 zelftest mislukt: exporteren/importeren is niet betrouwbaar.');
+
+function toBase64(str){
+  let bin = '';
+  new TextEncoder().encode(str).forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function fromBase64(b64){
+  const bin = atob(b64);
+  return new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0)));
+}
+
+// Leesbare weergave van het doolhof en van het programma (handig voor nakijken)
+function mazeToAscii(grid){
+  const sym = ['#', '.', 'S', 'F'];
+  return grid.map(row => row.map(v => sym[v]).join(''));
+}
+const CONDITION_TEXT = {
+  maze_path_forward: 'pad recht vooruit?',
+  maze_path_left: 'pad naar links?',
+  maze_path_right: 'pad naar rechts?',
+};
+function conditionText(block){
+  if (!block) return '(geen voorwaarde)';
+  if (block.type === 'logic_negate') return 'niet ' + conditionText(block.getInputTargetBlock('BOOL'));
+  return CONDITION_TEXT[block.type] || '(onbekend blok: ' + block.type + ')';
+}
+function chainLines(block, indent){
+  const lines = [];
+  for (let b = block; b; b = b.getNextBlock()) lines.push(...blockLines(b, indent));
+  return lines;
+}
+function blockLines(b, indent){
+  const pad = '  '.repeat(indent);
+  switch (b.type){
+    case 'maze_move_forward': return [pad + 'ga vooruit'];
+    case 'maze_turn_left': return [pad + 'draai links'];
+    case 'maze_turn_right': return [pad + 'draai rechts'];
+    case 'maze_repeat_until_goal':
+      return [pad + 'herhaal tot doel bereikt:', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
+    case 'maze_repeat_until':
+      return [pad + 'herhaal tot ' + conditionText(b.getInputTargetBlock('COND')) + ':', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
+    case 'controls_if': {
+      const lines = [];
+      for (let i = 0; b.getInput('IF' + i); i++){
+        lines.push(pad + (i === 0 ? 'als ' : 'anders als ') + conditionText(b.getInputTargetBlock('IF' + i)) + ':');
+        lines.push(...chainLines(b.getInputTargetBlock('DO' + i), indent + 1));
+      }
+      if (b.getInput('ELSE')){
+        lines.push(pad + 'anders:');
+        lines.push(...chainLines(b.getInputTargetBlock('ELSE'), indent + 1));
+      }
+      return lines;
+    }
+    default: return [pad + '(los of onbekend blok: ' + b.type + ')'];
+  }
+}
+function programToText(){
+  const lines = [];
+  workspace.getTopBlocks(true).forEach(top => lines.push(...chainLines(top, 0)));
+  return lines;
+}
+
+// ---------- Programma als tekst (Python-stijl, Nederlandse woorden) ----------
+// Inspringen (4 spaties) laat zien wat binnen een lus of als-blok hoort, zoals in Python.
+const PY_CALL = {
+  maze_move_forward: 'ga vooruit', maze_turn_left: 'draai links', maze_turn_right: 'draai rechts',
+  maze_path_forward: 'pad vooruit', maze_path_left: 'pad links', maze_path_right: 'pad rechts',
+};
+const PY_MISSING = '<voorwaarde ontbreekt>';
+function pyCond(block){
+  if (!block) return PY_MISSING;
+  if (block.type === 'logic_negate') return 'niet ' + pyCond(block.getInputTargetBlock('BOOL'));
+  return PY_CALL[block.type] || '<onbekend: ' + block.type + '>';
+}
+function pyBody(block, indent){
+  const lines = pyChain(block, indent);
+  return lines.length ? lines : ['    '.repeat(indent) + 'doe niets'];
+}
+function pyChain(block, indent){
+  const lines = [];
+  for (let b = block; b; b = b.getNextBlock()) lines.push(...pyBlock(b, indent));
+  return lines;
+}
+function pyBlock(b, indent){
+  const pad = '    '.repeat(indent);
+  switch (b.type){
+    case 'maze_move_forward': case 'maze_turn_left': case 'maze_turn_right':
+      return [pad + PY_CALL[b.type]];
+    case 'maze_repeat_until_goal':
+      return [pad + 'herhaal tot doel bereikt:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
+    case 'maze_repeat_until': {
+      const cond = b.getInputTargetBlock('COND');
+      // "tot niet X" leest beter als "zolang X"
+      const head = cond && cond.type === 'logic_negate'
+        ? 'herhaal zolang ' + pyCond(cond.getInputTargetBlock('BOOL'))
+        : 'herhaal tot ' + pyCond(cond);
+      return [pad + head + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
+    }
+    case 'controls_if': {
+      const lines = [];
+      for (let i = 0; b.getInput('IF' + i); i++){
+        lines.push(pad + (i === 0 ? 'als ' : 'anders als ') + pyCond(b.getInputTargetBlock('IF' + i)) + ':');
+        lines.push(...pyBody(b.getInputTargetBlock('DO' + i), indent + 1));
+      }
+      if (b.getInput('ELSE')){
+        lines.push(pad + 'anders:');
+        lines.push(...pyBody(b.getInputTargetBlock('ELSE'), indent + 1));
+      }
+      return lines;
+    }
+    default: return [pad + '# los of onbekend blok: ' + b.type];
+  }
+}
+function programToPython(){
+  const lines = [];
+  workspace.getTopBlocks(true).forEach(top => lines.push(...pyChain(top, 0)));
+  return lines.length ? lines.join('\n') : '# (nog geen blokken)';
+}
+const codeBtn = document.getElementById('codeBtn');
+const codeView = document.getElementById('codeView');
+function updateCodeView(){
+  if (codeView.hidden || !workspace) return;
+  codeView.textContent = programToPython();
+}
+codeBtn.addEventListener('click', () => {
+  codeView.hidden = !codeView.hidden;
+  codeBtn.setAttribute('aria-pressed', !codeView.hidden);
+  codeBtn.textContent = codeView.hidden ? '🐍 Toon als tekst' : '🐍 Verberg tekst';
+  updateCodeView();
+});
+
+exportBtn.addEventListener('click', () => {
+  if (animTimer){
+    showMessage('Wacht tot het programma klaar is met uitvoeren.', 'info');
+    return;
+  }
+  const levelNr = Number(levelSelect.value);
+  const status = simulate();
+  const used = workspace.getAllBlocks(false).length;
+  const nu = new Date();
+  const runs = readRunState();
+  const eersteLevel = runs.eerste[levelNr] || null;
+  const eersteBlok = runs.begin[levelNr] || null;
+  const doelTijd = runs.doel[levelNr] || null;
+  const eind = doelTijd || nu.getTime();   // doel bereikt: dat tijdstip, anders het moment van exporteren
+  const payload = {
+    tijdstip: nu.toISOString(),
+    level: levelNr,
+    levelNaam: currentLevel.name,
+    doolhof: {
+      grid: currentLevel.grid,
+      startDir: currentLevel.startDir,
+      maxBlocks: currentLevel.maxBlocks || null,
+      toegestaneBlokken: currentLevel.blocks || null,   // null = alle blokken
+      tekening: mazeToAscii(currentLevel.grid),   // # muur, . pad, S start, F finish
+    },
+    programma: {
+      tekst: programToText(),
+      werkblad: Blockly.serialization.workspaces.save(workspace),
+    },
+    uitvoeringen: {
+      ditLevel: runs.per[levelNr] || 0,
+      eersteBlokLevel: eersteBlok ? new Date(eersteBlok).toISOString() : null,   // start van dit level: eerste blok geplaatst
+      eindtijdstip: new Date(eind).toISOString(),
+      eindtijdstipBron: doelTijd ? 'doel bereikt' : 'export',
+      duurSindsEersteBlokSeconden: eersteBlok ? Math.round((eind - eersteBlok) / 1000) : null,
+      eersteUitvoeringLevel: eersteLevel ? new Date(eersteLevel).toISOString() : null,   // eerste getelde uitvoering
+      duurLevelSeconden: eersteLevel ? Math.round((eind - eersteLevel) / 1000) : null,
+      eersteGebruik: runs.start ? new Date(runs.start).toISOString() : null,   // eerste gebruik in deze browser
+      minimaleWachttijdSeconden: MIN_SECONDS_BETWEEN_RUNS,
+      tellerBetrouwbaar: !runs.geknoeid,
+    },
+    resultaat: {
+      geslaagd: reachedGoal,
+      gebotst: crashed,
+      oneindigeLus: status === 'limit',
+      fout: status === 'error',
+      stappen: steps,
+      blokken: used,
+      maxBlokken: currentLevel.maxBlocks || null,
+    },
+  };
+  const dataB64 = toBase64(JSON.stringify(payload));
+  const file = { format: FORMAT_ID, versie: 2, data: dataB64, hash: sha256(HASH_SALT + dataB64) };
+  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `doolhof-level-${levelNr + 1}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  resetView();
+  showMessage('Programma geëxporteerd als ' + a.download + '.', 'info');
+});
+
+importBtn.addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  const file = importInput.files[0];
+  importInput.value = '';   // zodat hetzelfde bestand opnieuw gekozen kan worden
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = () => showMessage('Het bestand kon niet gelezen worden.', 'error');
+  reader.onload = () => {
+    let outer;
+    try { outer = JSON.parse(reader.result); }
+    catch (e){ showMessage('Dit is geen geldig programmabestand (geen JSON).', 'error'); return; }
+    if (!outer || outer.format !== FORMAT_ID){
+      showMessage('Dit bestand is geen doolhofprogramma.', 'error');
+      return;
+    }
+
+    // Normaliseren: versie 1 (ongecodeerd) en versie 2 (Base64 + hash)
+    let level, werkblad;
+    if (outer.versie === 2){
+      if (typeof outer.data !== 'string' || outer.hash !== sha256(HASH_SALT + outer.data)){
+        showMessage('Dit bestand is aangepast of beschadigd en kan niet geladen worden.', 'error');
+        return;
+      }
+      try {
+        const payload = JSON.parse(fromBase64(outer.data));
+        level = payload.level;
+        werkblad = payload.programma && payload.programma.werkblad;
+      } catch (e){
+        showMessage('Dit bestand is beschadigd en kan niet geladen worden.', 'error');
+        return;
+      }
+    } else {
+      level = outer.level;
+      werkblad = outer.werkblad;
+    }
+    if (!werkblad){
+      showMessage('Dit bestand is geen doolhofprogramma.', 'error');
+      return;
+    }
+
+    // Hoort het programma bij een ander level? Dan eerst naar dat level schakelen.
+    const lvl = Number.isInteger(level) && LEVELS[level] ? level : Number(levelSelect.value);
+    if (lvl !== Number(levelSelect.value)){
+      levelSelect.value = lvl;
+      loadLevel(lvl);
+    }
+    try {
+      Blockly.serialization.workspaces.load(werkblad, workspace);
+    } catch (e){
+      console.error(e);
+      showMessage('Het programma kon niet geladen worden. Is het bestand beschadigd?', 'error');
+      return;
+    }
+    resetView();
+    const allowed = allowedBlocks(currentLevel);
+    if (!workspace.getAllBlocks(false).every(b => blockAllowed(b, allowed))){
+      workspace.clear();
+      showMessage('Dit programma gebruikt blokken die in dit level nog niet mogen. Het is niet geladen.', 'error');
+      return;
+    }
+    const used = workspace.getAllBlocks(false).length, max = currentLevel.maxBlocks;
+    if (max && used > max) showMessage(`Programma geladen, maar het gebruikt ${used} blokken en er zijn er maar ${max} toegestaan in dit level.`, 'info');
+    else showMessage('Programma geladen voor ' + currentLevel.name + '.', 'info');
+  };
+  reader.readAsText(file);
+});
+
+// ---------- Uitvoeringen tellen en wachttijd ----------
+// Per level wordt bijgehouden hoe vaak een uitvoering is gestart (Stop geeft niets terug).
+// De stand staat in localStorage, met dezelfde SHA-256-controle als het exportbestand, zodat
+// een pagina-verversing niets reset en handmatig aanpassen opvalt (tellerBetrouwbaar: false).
+// Net als bij het exporteren is dit tegen snel knoeien, geen echte beveiliging.
+const RUN_KEY = 'doolhof-teller-v1';
+const SESSION_ID = Math.random().toString(36).slice(2);
+let memState = null;     // reserve als localStorage niet beschikbaar is
+let monoEnd = null;      // einde van de laatste uitvoering op de klok van deze pagina (negeert het verzetten van de systeemklok)
+let waitTimer = null;
+
+function writeRunState(s){
+  if (!s.start) s.start = Date.now();   // moment van eerste gebruik: laat zien dat de teller is gewist
+  memState = s;
+  const d = JSON.stringify(s);
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ d, h: sha256(HASH_SALT + 'teller' + d) })); }
+  catch (e){}
+}
+function readRunState(){
+  const fresh = () => ({ per: {}, laatste: {}, eerste: {}, begin: {}, doel: {}, start: null, einde: null, bezig: null, geknoeid: false });
+  let raw = null;
+  try { raw = localStorage.getItem(RUN_KEY); }
+  catch (e){ return memState || fresh(); }
+  if (raw === null) return fresh();
+  let s;
+  try {
+    const o = JSON.parse(raw);
+    if (typeof o.d !== 'string' || o.h !== sha256(HASH_SALT + 'teller' + o.d)) throw new Error('hash');
+    s = JSON.parse(o.d);
+    if (!s || typeof s.per !== 'object' || s.per === null) throw new Error('vorm');
+    s.laatste = s.laatste || {};
+    s.eerste = s.eerste || {};
+    s.begin = s.begin || {};
+    s.doel = s.doel || {};
+  } catch (e){
+    s = fresh();
+    s.geknoeid = true;
+    s.einde = Date.now();     // gemanipuleerd: de teller begint opnieuw en de wachttijd gaat in
+    writeRunState(s);
+    return s;
+  }
+  // Pagina is tijdens een uitvoering ververst of gesloten: dat telt als einde van de uitvoering.
+  if (s.bezig && s.bezig !== SESSION_ID){
+    s.bezig = null;
+    s.einde = Date.now();
+    writeRunState(s);
+  }
+  return s;
+}
+
+function runsForLevel(index){ return readRunState().per[index] || 0; }
+
+// Een uitvoering telt alleen als het programma anders is dan bij de laatst getelde uitvoering
+// van dit level. Zo kun je hetzelfde programma opnieuw bekijken (Opnieuw, dan Uitvoeren)
+// zonder dat dit meetelt of de wachttijd in gaat.
+function programHash(){
+  return workspace ? sha256(JSON.stringify(programToText())) : null;
+}
+function isRepeatRun(s){
+  const h = programHash();
+  return h !== null && s.laatste[Number(levelSelect.value)] === h;
+}
+// Tijdstip waarop in dit level voor het eerst een blok op het werkblad is gezet (ook door importeren).
+function noteFirstBlock(e){
+  if (e.type !== Blockly.Events.BLOCK_CREATE) return;
+  const s = readRunState();
+  const lvl = Number(levelSelect.value);
+  if (s.begin[lvl]) return;
+  s.begin[lvl] = Date.now();
+  writeRunState(s);
+}
+// Tijdstip waarop het doel in dit level voor het eerst is bereikt; dat is het einde van het werk.
+function recordGoal(){
+  const s = readRunState();
+  const lvl = Number(levelSelect.value);
+  if (s.doel[lvl]) return;
+  s.doel[lvl] = Date.now();
+  writeRunState(s);
+}
+function recordRunStart(){
+  const s = readRunState();
+  if (isRepeatRun(s)) return;
+  const lvl = Number(levelSelect.value);
+  s.per[lvl] = (s.per[lvl] || 0) + 1;
+  s.laatste[lvl] = programHash();
+  if (!s.eerste[lvl]) s.eerste[lvl] = Date.now();
+  s.bezig = SESSION_ID;
+  writeRunState(s);
+  updateRunCount();
+}
+function recordRunEnd(){
+  const s = readRunState();
+  if (s.bezig !== SESSION_ID) return;
+  s.bezig = null;
+  s.einde = Date.now();
+  monoEnd = performance.now();
+  writeRunState(s);
+}
+
+function cooldownLeft(){
+  const cd = MIN_SECONDS_BETWEEN_RUNS * 1000;
+  if (cd <= 0) return 0;
+  const s = readRunState();
+  if (s.bezig) return cd;          // er loopt al een uitvoering (bijvoorbeeld in een ander tabblad)
+  if (isRepeatRun(s)) return 0;    // ongewijzigd programma: geen wachttijd
+  if (s.einde === null) return 0;
+  let left = Math.min(s.einde + cd - Date.now(), cd);   // systeemklok teruggezet? Dan geen kortere wachttijd
+  if (monoEnd !== null) left = Math.max(left, monoEnd + cd - performance.now());   // klok vooruit gezet? Telt niet
+  return Math.max(0, left);
+}
+
+function updateRunCount(){
+  runCountEl.textContent = 'Uitvoeringen: ' + runsForLevel(Number(levelSelect.value));
+}
+function updateRunBtn(){
+  const left = isRunning ? 0 : cooldownLeft();
+  runBtn.disabled = isRunning || left > 0;
+  runBtn.textContent = left > 0 ? `⏳ Wacht ${Math.ceil(left / 1000)} s` : '▶ Uitvoeren';
+  if (left > 0 && !waitTimer) waitTimer = setInterval(updateRunBtn, 250);
+  else if (left <= 0 && waitTimer){ clearInterval(waitTimer); waitTimer = null; }
+}
+
+loadLevel(0);
+</script>
+</body>
+</html>
