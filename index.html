@@ -108,7 +108,7 @@
 
   #blocklyDiv{
     width:100%;
-    height:480px;
+    height:600px;
   }
 
   .maze-wrap{
@@ -263,6 +263,17 @@
   }
   .speed input{ width:130px; accent-color:#27D3F5; }
   #speedLabel{ min-width:64px; text-transform:none; letter-spacing:0; color:#E4EEF6; }
+  #editor{ margin:24px 32px; padding:8px 18px; overflow:auto; }
+  main[hidden], #editor[hidden], .level-bar[hidden]{ display:none; }
+  nav.ed-row{ margin-bottom:0; }
+  .ed-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+  .ed-row input[type=number]{ width:64px; }
+  #edGrid{ display:grid; gap:1px; width:max-content; margin:auto; touch-action:none; user-select:none; }
+  #edGrid div{ width:22px; height:22px; background:#31485F; display:flex; align-items:center; justify-content:center; font:700 13px monospace; color:#0F1A26; cursor:crosshair; }
+  #edError{ color:#A8E8F8; }
+  .msel > .blocklyPath{ stroke:#FFFFFF !important; stroke-width:4px !important; }
+  #band{ position:fixed; border:2px dashed #fff; background:rgba(255,255,255,.12); pointer-events:none; z-index:99; }
+  .hint{ margin:8px 16px 0; font-size:13px; color:#8FA6BC; }
 </style>
 </head>
 <body>
@@ -270,6 +281,10 @@
 <header>
   <h1>Doolhof</h1>
   <p>Stuur het figuurtje met blokken naar het doel.</p>
+  <nav class="ed-row">
+    <button id="tabPlay" aria-pressed="true">▶ Spelen</button>
+    <button id="tabMaze" class="secondary" aria-pressed="false">✏ Doolhoven</button>
+  </nav>
   <div class="level-bar">
     <label for="levelSelect">Level</label>
     <select id="levelSelect"></select>
@@ -283,9 +298,10 @@
       <span id="blockCountTop"></span>
     </div>
     <div id="blocklyDiv"></div>
+    <p class="hint">Meerdere blokken: Shift+klik, of Shift+slepen over een leeg stuk. Ctrl/⌘ + C kopiëren, V plakken, Delete wissen.</p>
     <div class="controls">
-      <button id="exportBtn" class="secondary" title="Bewaar je programma als bestand">⬇ Exporteren</button>
-      <button id="importBtn" class="secondary" title="Open een eerder bewaard programma">⬆ Importeren</button>
+      <button id="exportBtn" class="secondary" title="Bewaar je programma als bestand">Opslaan als...</button>
+      <button id="importBtn" class="secondary" title="Open een eerder bewaard programma">Laden</button>
       <input type="file" id="importInput" accept=".json,application/json" hidden>
     </div>
   </div>
@@ -312,6 +328,38 @@
     </div>
   </div>
 </main>
+
+<section id="editor" class="panel" hidden>
+  <div class="ed-row">
+    <button id="mazeLoadBtn" class="secondary">📂 Doolhoven laden</button>
+    <button id="mazeSaveBtn" class="secondary">💾 Eigen doolhoven opslaan</button>
+    <button id="mazeClearBtn" class="secondary">🗑 Eigen doolhoven wissen</button>
+    <input type="file" id="mazeInput" accept=".json,application/json" hidden>
+  </div>
+  <p id="edMsg" role="status"></p>
+  <h2>Doolhof tekenen</h2>
+  <p>Klik of sleep om te tekenen. Wissen: klik nog eens op een vakje, of gebruik de rechtermuisknop.</p>
+  <div class="ed-row"><button id="edNew">➕ Nieuw doolhof</button></div>
+  <div class="ed-row">
+    <label>Naam <input id="edName" value="Mijn doolhof"></label>
+    <label>Breedte <input id="edW" type="number" min="3" max="40" value="10"></label>
+    <label>Hoogte <input id="edH" type="number" min="3" max="40" value="8"></label>
+  </div>
+  <div class="ed-row">
+    <label>Teken <select id="edTool"><option value="1">Pad</option><option value="0">Muur</option><option value="2">Start</option><option value="3">Doel</option></select></label>
+    <label>Kijkrichting <select id="edDir"><option>noord</option><option selected>oost</option><option>zuid</option><option>west</option></select></label>
+    <label>Aantal geheugens <input id="edVars" type="number" min="0" max="10" value="3"></label>
+    <label>Max. blokken <input id="edMax" type="number" min="1" placeholder="geen"></label>
+  </div>
+  <div class="ed-row" id="edBlocks">Blokken:</div>
+  <div id="edGrid"></div>
+  <p id="edError" role="status"></p>
+  <div class="ed-row">
+    <button id="edAdd">Bewaren in lijst</button>
+  </div>
+  <h3>Eigen doolhoven in de lijst</h3>
+  <ol id="edList"></ol>
+</section>
 
 <script>
 // ============================================================
@@ -369,7 +417,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 3,
-    blocks: ['vooruit', 'herhaal'],
+    blocks: ['vooruit', 'herhaal', 'herhaalKeer'],
   },
 
   {
@@ -384,7 +432,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 3,
-    blocks: ['vooruit', 'herhaal'],
+    blocks: ['vooruit', 'herhaal', 'herhaalKeer'],
   },
 
   {
@@ -412,7 +460,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal'],
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer'],
   },
   {
     name: "Level 7 — als er een bocht is (als)",
@@ -426,7 +474,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'padVooruit', 'padLinks', 'padRechts'],
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'padVooruit', 'padLinks', 'padRechts'],
   },
   {
     name: "Level 8 — links én rechts (twee keer als)",
@@ -441,7 +489,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 9,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'padVooruit', 'padLinks', 'padRechts'],
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'padVooruit', 'padLinks', 'padRechts'],
   },
   {
     name: "Level 9 — de spiraal (als … anders)",
@@ -458,7 +506,7 @@ const LEVELS = [
     ],
     startDir: "oost",
     maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'als', 'alsAnders', 'padVooruit', 'padLinks', 'padRechts'],
+    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'alsAnders', 'padVooruit', 'padLinks', 'padRechts'],
   },
   {
     name: "Uitdaging 1 — doodlopende wegen",
@@ -651,6 +699,40 @@ Blockly.JavaScript.forBlock['maze_path_forward'] = () => ['pathForward()', Block
 Blockly.JavaScript.forBlock['maze_path_left'] = () => ['pathLeft()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock['maze_path_right'] = () => ['pathRight()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
 
+const memOptions = () => Array.from({ length: Math.max(1, maxVars(currentLevel)) }, (_, i) => ['geheugen' + (i + 1), String(i + 1)]);
+const memField = () => new Blockly.FieldDropdown(memOptions);
+Blockly.Blocks['maze_repeat_times'] = { init: function(){
+  this.appendValueInput('TIMES').setCheck('Number').appendField('herhaal');
+  this.appendDummyInput().appendField('keer');
+  this.appendStatementInput('DO');
+  this.setInputsInline(true); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour('#D98E2B');
+}};
+Blockly.Blocks['maze_mem_set'] = { init: function(){
+  this.appendValueInput('VALUE').setCheck('Number').appendField('zet').appendField(memField(), 'VAR').appendField('op');
+  this.setPreviousStatement(true); this.setNextStatement(true); this.setColour('#8A5BB5');
+}};
+[['maze_mem_add','verhoog'], ['maze_mem_sub','verlaag']].forEach(([type, word]) => {
+  Blockly.Blocks[type] = { init: function(){
+    this.appendDummyInput().appendField(word).appendField(memField(), 'VAR').appendField('met 1');
+    this.setPreviousStatement(true); this.setNextStatement(true); this.setColour('#8A5BB5');
+  }};
+});
+Blockly.Blocks['maze_mem_get'] = { init: function(){
+  this.appendDummyInput().appendField(memField(), 'VAR');
+  this.setOutput(true, 'Number'); this.setColour('#8A5BB5');
+}};
+const jsGen = Blockly.JavaScript;
+const memRef = b => 'mem[' + Number(b.getFieldValue('VAR')) + ']';
+let loopNr = 0;
+jsGen.forBlock['maze_repeat_times'] = b => {
+  const n = 'n' + (++loopNr), times = jsGen.valueToCode(b, 'TIMES', jsGen.ORDER_NONE) || '0';
+  return `for (let ${n} = Math.floor(${times}); ${n} > 0; ${n}--) {\nloopCheck();\n${jsGen.statementToCode(b, 'DO')}}\n`;
+};
+jsGen.forBlock['maze_mem_set'] = b => `${memRef(b)} = ${jsGen.valueToCode(b, 'VALUE', jsGen.ORDER_NONE) || '0'};\n`;
+jsGen.forBlock['maze_mem_add'] = b => `${memRef(b)} = (${memRef(b)} || 0) + 1;\n`;
+jsGen.forBlock['maze_mem_sub'] = b => `${memRef(b)} = (${memRef(b)} || 0) - 1;\n`;
+jsGen.forBlock['maze_mem_get'] = b => [`(${memRef(b)} || 0)`, jsGen.ORDER_ATOMIC];
+
 // Nederlandse teksten voor het "als ... doe"-blok
 Object.assign(Blockly.Msg, {
   LOGIC_NEGATE_TITLE: 'niet %1', LOGIC_NEGATE_TOOLTIP: 'Waar als de voorwaarde niet waar is, en andersom.',
@@ -686,10 +768,16 @@ const DOOLHOF_THEME = Blockly.Theme.defineTheme('doolhof', {
 // Alle beschikbare blokken, ingedeeld in categorieën. Per level kiest 'blocks' er een deel uit.
 const TOOLBOX_CATEGORIES = [
   { name:"Beweging", colour:"#2F7FB5", items:['vooruit','links','rechts'] },
-  { name:"Lussen",   colour:"#D98E2B", items:['herhaal','herhaalTot'] },
+  { name:"Lussen",   colour:"#D98E2B", items:['herhaalKeer','herhaal','herhaalTot'] },
+  { name:"Geheugen", colour:"#8A5BB5", items:['geheugenZet','geheugenPlus','geheugenMin','geheugen'] },
   { name:"Logica",   colour:"#2E9D6B", items:['als','alsAnders','alsAndersAls','padVooruit','padLinks','padRechts','niet'] },
 ];
 const TOOLBOX_BLOCKS = {
+  herhaalKeer:  { kind:"block", type:"maze_repeat_times", inputs:{ TIMES:{ shadow:{ type:"math_number", fields:{ NUM:3 } } } } },
+  geheugenZet:  { kind:"block", type:"maze_mem_set", inputs:{ VALUE:{ shadow:{ type:"math_number", fields:{ NUM:0 } } } } },
+  geheugenPlus: { kind:"block", type:"maze_mem_add" },
+  geheugenMin:  { kind:"block", type:"maze_mem_sub" },
+  geheugen:     { kind:"block", type:"maze_mem_get" },
   vooruit:      { kind:"block", type:"maze_move_forward" },
   links:        { kind:"block", type:"maze_turn_left" },
   rechts:       { kind:"block", type:"maze_turn_right" },
@@ -705,8 +793,10 @@ const TOOLBOX_BLOCKS = {
 };
 const ALL_BLOCK_KEYS = Object.keys(TOOLBOX_BLOCKS);
 
+const maxVars = level => level.maxVars ?? 3;
+const countBlocks = () => workspace.getAllBlocks(false).filter(b => !b.isShadow()).length;
 function allowedBlocks(level){
-  return new Set(level.blocks || ALL_BLOCK_KEYS);
+  return new Set((level.blocks || ALL_BLOCK_KEYS).filter(k => maxVars(level) > 0 || !k.startsWith('geheugen')));
 }
 function toolboxFor(level){
   const allowed = allowedBlocks(level);
@@ -722,10 +812,12 @@ function toolboxFor(level){
 // Mag dit blok in het huidige level? (Het toolbox houdt leerlingen al tegen; dit controleert geïmporteerde programma's.)
 const BLOCK_KEY_BY_TYPE = {
   maze_move_forward:'vooruit', maze_turn_left:'links', maze_turn_right:'rechts',
+  maze_repeat_times:'herhaalKeer', maze_mem_set:'geheugenZet', maze_mem_add:'geheugenPlus', maze_mem_sub:'geheugenMin', maze_mem_get:'geheugen',
   maze_repeat_until_goal:'herhaal', maze_repeat_until:'herhaalTot',
   maze_path_forward:'padVooruit', maze_path_left:'padLinks', maze_path_right:'padRechts', logic_negate:'niet',
 };
 function blockAllowed(b, allowed){
+  if (b.isShadow()) return true;
   if (b.type === 'controls_if'){
     if (allowed.has('alsAndersAls')) return true;
     if (b.getInput('IF1')) return false;
@@ -915,7 +1007,7 @@ function hideMessage(){
 
 // Zet de simulatie klaar en geeft het programma terug als generator (één 'yield' per actie).
 function makeProgram(){
-  const code = Blockly.JavaScript.workspaceToCode(workspace);
+  const code = 'const mem = {};\n' + Blockly.JavaScript.workspaceToCode(workspace);
   simState = { row: startRow, col: startCol, dir: startDirNum };
   actions = [];
   steps = 0; idle = 0; reachedGoal = false; crashed = false;
@@ -1050,6 +1142,94 @@ function resetView(){
 
 }
 
+// ---------- Meerdere blokken selecteren, kopiëren en plakken ----------
+const selected = new Set();
+let clip = null, pasteCount = 0;
+function mark(b, on){
+  selected[on ? 'add' : 'delete'](b.id);
+  b.getSvgRoot().classList.toggle('msel', on);
+}
+function clearSelection(){
+  workspace.getAllBlocks(false).forEach(b => b.getSvgRoot().classList.remove('msel'));
+  selected.clear();
+}
+const selectedBlocks = () => workspace.getAllBlocks(false).filter(b => selected.has(b.id));
+function insideSelected(b){
+  for (let p = b; p.getParent(); p = p.getParent())
+    if (p.getParent().getNextBlock() !== p && selected.has(p.getParent().id)) return true;
+  return false;
+}
+function copySelection(){
+  const save = b => Blockly.serialization.blocks.save(b, { addNextBlocks: false, addCoordinates: true });
+  clip = selectedBlocks()
+    .filter(b => !insideSelected(b) && !(b.getPreviousBlock() && selected.has(b.getPreviousBlock().id)))
+    .map(head => {
+      const data = save(head);
+      for (let b = head.getNextBlock(), d = data; b && selected.has(b.id); b = b.getNextBlock()){
+        d.next = { block: save(b) }; d = d.next.block;
+      }
+      return data;
+    });
+  pasteCount = 0;
+}
+function paste(){
+  pasteCount++;
+  const allowed = allowedBlocks(currentLevel);
+  clearSelection();
+  Blockly.Events.setGroup(true);
+  for (const data of clip){
+    const b = Blockly.serialization.blocks.append({ ...data, x: (data.x || 0) + 40 * pasteCount, y: (data.y || 0) + 40 * pasteCount }, workspace, { recordUndo: true });
+    const all = b.getDescendants(false);
+    if (workspace.remainingCapacity() < 0 || !all.every(x => blockAllowed(x, allowed))){
+      b.dispose(false);
+      showMessage('Plakken kan niet: te veel blokken of niet toegestaan in dit level.', 'info');
+      break;
+    }
+    all.filter(x => !x.isShadow()).forEach(x => mark(x, true));
+  }
+  Blockly.Events.setGroup(false);
+}
+document.getElementById('blocklyDiv').addEventListener('pointerdown', e => {
+  if (e.target.closest('.blocklyFlyout, .blocklyToolboxDiv, .blocklyToolbox, .blocklyZoom, .blocklyTrash')) return;
+  if (!e.shiftKey){ clearSelection(); return; }
+  e.preventDefault(); e.stopPropagation();
+  const hit = workspace.getAllBlocks(false).filter(b => !b.isShadow() && b.getSvgRoot().contains(e.target)).pop();
+  const deepest = hit && workspace.getAllBlocks(false).filter(b => !b.isShadow() && b.getSvgRoot().contains(e.target))
+    .find(b => !b.getDescendants(false).some(c => c !== b && !c.isShadow() && c.getSvgRoot().contains(e.target)));
+  if (deepest){ mark(deepest, !selected.has(deepest.id)); return; }
+  const band = document.body.appendChild(document.createElement('div'));
+  band.id = 'band';
+  const x0 = e.clientX, y0 = e.clientY;
+  const move = m => Object.assign(band.style, { left: Math.min(x0, m.clientX) + 'px', top: Math.min(y0, m.clientY) + 'px',
+    width: Math.abs(m.clientX - x0) + 'px', height: Math.abs(m.clientY - y0) + 'px' });
+  const up = () => {
+    const a = band.getBoundingClientRect();
+    workspace.getAllBlocks(false).filter(b => !b.isShadow()).forEach(b => {
+      const r = b.getSvgRoot().querySelector(':scope > .blocklyPath').getBoundingClientRect();
+      if (r.left >= a.left && r.right <= a.right && r.top >= a.top && r.bottom <= a.bottom) mark(b, true);
+    });
+    band.remove();
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+  };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+}, true);
+window.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea, select') || document.querySelector('main').hidden) return;
+  const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+  if (mod && key === 'c'){
+    if (!selected.size){ clip = null; return; }
+    copySelection();
+  } else if (mod && key === 'v' && clip) paste();
+  else if ((key === 'delete' || key === 'backspace') && selected.size){
+    Blockly.Events.setGroup(true);
+    selectedBlocks().forEach(b => { if (!b.disposed) b.dispose(true); });
+    Blockly.Events.setGroup(false);
+    selected.clear();
+  } else if (key === 'escape'){ clearSelection(); return; }
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+
 // ---------- Level laden ----------
 function loadLevel(index){
   currentLevel = LEVELS[index];
@@ -1075,8 +1255,13 @@ function loadLevel(index){
     scrollbars: true,
     maxBlocks: currentLevel.maxBlocks || Infinity,
     grid: { spacing: 20, length: 3, colour: '#2B3D52', snap: true },
-    zoom: { controls: true, wheel: true, startScale: 0.9 },
+    zoom: { controls: true, wheel: false, pinch: true, startScale: 1.3 },
+    move: { scrollbars: true, drag: true, wheel: false },
   });
+  const max = currentLevel.maxBlocks || Infinity, ws = workspace;
+  ws.remainingCapacity = () => max - ws.getAllBlocks(false).filter(b => !b.isShadow()).length;
+  ws.isCapacityAvailable = types => Object.entries(types).reduce((n, [t, c]) => n + (t === 'math_number' ? 0 : c), 0) <= ws.remainingCapacity();
+  selected.clear();
   workspace.addChangeListener(updateBlockCount);
   workspace.addChangeListener(updateRunBtn);
   workspace.addChangeListener(noteFirstBlock);
@@ -1089,7 +1274,7 @@ function loadLevel(index){
 
 function updateBlockCount(){
   if (!workspace) return;
-  const used = workspace.getAllBlocks(false).length;
+  const used = countBlocks();
   const max = currentLevel.maxBlocks;
   const text = max ? `Blokken: ${used} / ${max}` : `Blokken: ${used}`;
   blockCountEl.textContent = text;
@@ -1194,6 +1379,15 @@ const CONDITION_TEXT = {
   maze_path_left: 'pad naar links?',
   maze_path_right: 'pad naar rechts?',
 };
+const memName = b => 'geheugen' + b.getFieldValue('VAR');
+function valueText(b){
+  if (!b) return '0';
+  return b.type === 'maze_mem_get' ? memName(b) : String(b.getFieldValue('NUM'));
+}
+function memLine(b){
+  if (b.type === 'maze_mem_set') return 'zet ' + memName(b) + ' op ' + valueText(b.getInputTargetBlock('VALUE'));
+  return (b.type === 'maze_mem_add' ? 'verhoog ' : 'verlaag ') + memName(b) + ' met 1';
+}
 function conditionText(block){
   if (!block) return '(geen voorwaarde)';
   if (block.type === 'logic_negate') return 'niet ' + conditionText(block.getInputTargetBlock('BOOL'));
@@ -1210,6 +1404,9 @@ function blockLines(b, indent){
     case 'maze_move_forward': return [pad + 'ga vooruit'];
     case 'maze_turn_left': return [pad + 'draai links'];
     case 'maze_turn_right': return [pad + 'draai rechts'];
+    case 'maze_mem_set': case 'maze_mem_add': case 'maze_mem_sub': return [pad + memLine(b)];
+    case 'maze_repeat_times':
+      return [pad + 'herhaal ' + valueText(b.getInputTargetBlock('TIMES')) + ' keer:', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until_goal':
       return [pad + 'herhaal tot doel bereikt:', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until':
@@ -1261,6 +1458,9 @@ function pyBlock(b, indent){
   switch (b.type){
     case 'maze_move_forward': case 'maze_turn_left': case 'maze_turn_right':
       return [pad + PY_CALL[b.type]];
+    case 'maze_mem_set': case 'maze_mem_add': case 'maze_mem_sub': return [pad + memLine(b)];
+    case 'maze_repeat_times':
+      return [pad + 'herhaal ' + valueText(b.getInputTargetBlock('TIMES')) + ' keer:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until_goal':
       return [pad + 'herhaal tot doel bereikt:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until': {
@@ -1304,6 +1504,25 @@ codeBtn.addEventListener('click', () => {
   updateCodeView();
 });
 
+// Bewaarvenster waar de browser dat kan, anders een gewone download.
+async function saveAs(blob, naam){
+  if (window.showSaveFilePicker){
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: naam, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      return h.name;
+    } catch (e){
+      if (e.name === 'AbortError') return null;
+      console.error(e);
+    }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = naam;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return naam;
+}
+
 exportBtn.addEventListener('click', () => {
   if (animTimer){
     showMessage('Wacht tot het programma klaar is met uitvoeren.', 'info');
@@ -1311,12 +1530,12 @@ exportBtn.addEventListener('click', () => {
   }
   const levelNr = Number(levelSelect.value);
   const status = simulate();
-  const used = workspace.getAllBlocks(false).length;
+  const used = countBlocks();
   const nu = new Date();
   const runs = readRunState();
-  const eersteLevel = runs.eerste[levelNr] || null;
-  const eersteBlok = runs.begin[levelNr] || null;
-  const doelTijd = runs.doel[levelNr] || null;
+  const eersteLevel = runs.eerste[levelKey()] || null;
+  const eersteBlok = runs.begin[levelKey()] || null;
+  const doelTijd = runs.doel[levelKey()] || null;
   const eind = doelTijd || nu.getTime();   // doel bereikt: dat tijdstip, anders het moment van exporteren
   const payload = {
     tijdstip: nu.toISOString(),
@@ -1326,6 +1545,7 @@ exportBtn.addEventListener('click', () => {
       grid: currentLevel.grid,
       startDir: currentLevel.startDir,
       maxBlocks: currentLevel.maxBlocks || null,
+      maxVars: currentLevel.maxVars,
       toegestaneBlokken: currentLevel.blocks || null,   // null = alle blokken
       tekening: mazeToAscii(currentLevel.grid),   // # muur, . pad, S start, F finish
     },
@@ -1334,7 +1554,7 @@ exportBtn.addEventListener('click', () => {
       werkblad: Blockly.serialization.workspaces.save(workspace),
     },
     uitvoeringen: {
-      ditLevel: runs.per[levelNr] || 0,
+      ditLevel: runs.per[levelKey()] || 0,
       eersteBlokLevel: eersteBlok ? new Date(eersteBlok).toISOString() : null,   // start van dit level: eerste blok geplaatst
       eindtijdstip: new Date(eind).toISOString(),
       eindtijdstipBron: doelTijd ? 'doel bereikt' : 'export',
@@ -1358,16 +1578,11 @@ exportBtn.addEventListener('click', () => {
   const dataB64 = toBase64(JSON.stringify(payload));
   const file = { format: FORMAT_ID, versie: 2, data: dataB64, hash: sha256(HASH_SALT + dataB64) };
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `doolhof-level-${levelNr + 1}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  resetView();
-  showMessage('Programma geëxporteerd als ' + a.download + '.', 'info');
+  saveAs(blob, `doolhof-level-${levelNr + 1}.json`).then(naam => {
+    if (!naam) return;
+    resetView();
+    showMessage('Programma opgeslagen als ' + naam + '.', 'info');
+  });
 });
 
 importBtn.addEventListener('click', () => importInput.click());
@@ -1387,7 +1602,7 @@ importInput.addEventListener('change', () => {
     }
 
     // Normaliseren: versie 1 (ongecodeerd) en versie 2 (Base64 + hash)
-    let level, werkblad;
+    let level, werkblad, doolhof;
     if (outer.versie === 2){
       if (typeof outer.data !== 'string' || outer.hash !== sha256(HASH_SALT + outer.data)){
         showMessage('Dit bestand is aangepast of beschadigd en kan niet geladen worden.', 'error');
@@ -1396,6 +1611,7 @@ importInput.addEventListener('change', () => {
       try {
         const payload = JSON.parse(fromBase64(outer.data));
         level = payload.level;
+        doolhof = payload.doolhof;
         werkblad = payload.programma && payload.programma.werkblad;
       } catch (e){
         showMessage('Dit bestand is beschadigd en kan niet geladen worden.', 'error');
@@ -1411,7 +1627,9 @@ importInput.addEventListener('change', () => {
     }
 
     // Hoort het programma bij een ander level? Dan eerst naar dat level schakelen.
-    const lvl = Number.isInteger(level) && LEVELS[level] ? level : Number(levelSelect.value);
+    let lvl;
+    try { lvl = findProgramLevel(level, doolhof, outer); }
+    catch (e){ showMessage('Het doolhof in dit bestand is ongeldig.', 'error'); return; }
     if (lvl !== Number(levelSelect.value)){
       levelSelect.value = lvl;
       loadLevel(lvl);
@@ -1430,7 +1648,7 @@ importInput.addEventListener('change', () => {
       showMessage('Dit programma gebruikt blokken die in dit level nog niet mogen. Het is niet geladen.', 'error');
       return;
     }
-    const used = workspace.getAllBlocks(false).length, max = currentLevel.maxBlocks;
+    const used = countBlocks(), max = currentLevel.maxBlocks;
     if (max && used > max) showMessage(`Programma geladen, maar het gebruikt ${used} blokken en er zijn er maar ${max} toegestaan in dit level.`, 'info');
     else showMessage('Programma geladen voor ' + currentLevel.name + '.', 'info');
   };
@@ -1497,13 +1715,13 @@ function programHash(){
 }
 function isRepeatRun(s){
   const h = programHash();
-  return h !== null && s.laatste[Number(levelSelect.value)] === h;
+  return h !== null && s.laatste[levelKey()] === h;
 }
 // Tijdstip waarop in dit level voor het eerst een blok op het werkblad is gezet (ook door importeren).
 function noteFirstBlock(e){
   if (e.type !== Blockly.Events.BLOCK_CREATE) return;
   const s = readRunState();
-  const lvl = Number(levelSelect.value);
+  const lvl = levelKey();
   if (s.begin[lvl]) return;
   s.begin[lvl] = Date.now();
   writeRunState(s);
@@ -1511,7 +1729,7 @@ function noteFirstBlock(e){
 // Tijdstip waarop het doel in dit level voor het eerst is bereikt; dat is het einde van het werk.
 function recordGoal(){
   const s = readRunState();
-  const lvl = Number(levelSelect.value);
+  const lvl = levelKey();
   if (s.doel[lvl]) return;
   s.doel[lvl] = Date.now();
   writeRunState(s);
@@ -1519,7 +1737,7 @@ function recordGoal(){
 function recordRunStart(){
   const s = readRunState();
   if (isRepeatRun(s)) return;
-  const lvl = Number(levelSelect.value);
+  const lvl = levelKey();
   s.per[lvl] = (s.per[lvl] || 0) + 1;
   s.laatste[lvl] = programHash();
   if (!s.eerste[lvl]) s.eerste[lvl] = Date.now();
@@ -1549,7 +1767,7 @@ function cooldownLeft(){
 }
 
 function updateRunCount(){
-  runCountEl.textContent = 'Uitvoeringen: ' + runsForLevel(Number(levelSelect.value));
+  runCountEl.textContent = 'Uitvoeringen: ' + runsForLevel(levelKey());
 }
 function updateRunBtn(){
   const left = isRunning ? 0 : cooldownLeft();
@@ -1558,6 +1776,202 @@ function updateRunBtn(){
   if (left > 0 && !waitTimer) waitTimer = setInterval(updateRunBtn, 250);
   else if (left <= 0 && waitTimer){ clearInterval(waitTimer); waitTimer = null; }
 }
+
+// ---------- Eigen doolhoven: laden, tekenen, opslaan ----------
+const BUILTIN_COUNT = LEVELS.length;
+const CUSTOM_KEY = 'doolhof-eigen-v1';
+const MAZE_FORMAT = 'doolhof-doolhoven';
+const $ = id => document.getElementById(id);
+const signature = m => JSON.stringify([m.grid, m.startDir, m.maxBlocks || null, m.blocks || null, ...(m.maxVars === undefined ? [] : [m.maxVars])]);
+
+// Standaardlevels houden hun nummer; eigen doolhoven krijgen een sleutel op basis van de inhoud.
+function levelKey(){
+  const i = Number(levelSelect.value);
+  return i < BUILTIN_COUNT ? i : 'c' + sha256(signature(LEVELS[i])).slice(0, 16);
+}
+
+// Controleert een doolhof en geeft een opgeschoonde kopie terug (of gooit een fout).
+function checkMaze(m){
+  const fail = t => { throw new Error(t); };
+  if (!m || !Array.isArray(m.grid)) fail('Geen rooster gevonden.');
+  const grid = m.grid.map(r => Array.isArray(r) ? r.slice() : fail('Ongeldige rij.'));
+  const h = grid.length, w = grid[0] ? grid[0].length : 0;
+  if (h < 3 || w < 3 || h > 40 || w > 40) fail('Het rooster moet 3 tot 40 vakjes breed en hoog zijn.');
+  if (grid.some(r => r.length !== w || r.some(v => ![0,1,2,3].includes(v)))) fail('Alle rijen moeten even lang zijn en alleen 0, 1, 2, 3 bevatten.');
+  const flat = grid.flat();
+  if (flat.filter(v => v === 2).length !== 1 || flat.filter(v => v === 3).length !== 1) fail('Er moet precies één start en één doel zijn.');
+  const todo = [flat.indexOf(2)], seen = new Set(todo);
+  while (todo.length){
+    const p = todo.pop(), c = p % w;
+    [p - w, p + w, c ? p - 1 : -1, c < w - 1 ? p + 1 : -1].forEach(n => {
+      if (flat[n] && !seen.has(n)){ seen.add(n); todo.push(n); }
+    });
+  }
+  if (!seen.has(flat.indexOf(3))) fail('Het doel is niet bereikbaar vanaf de start.');
+  const out = { name: String(m.name || 'Eigen doolhof').slice(0, 80), grid,
+    startDir: ['noord','oost','zuid','west'].includes(m.startDir) ? m.startDir : 'oost' };
+  if (Number.isInteger(m.maxBlocks) && m.maxBlocks > 0) out.maxBlocks = m.maxBlocks;
+  if (Number.isInteger(m.maxVars) && m.maxVars >= 0 && m.maxVars <= 10) out.maxVars = m.maxVars;
+  if (Array.isArray(m.blocks) && m.blocks.length) out.blocks = m.blocks.filter(k => k in TOOLBOX_BLOCKS);
+  return out;
+}
+
+function fillLevelSelect(){
+  const keep = Number(levelSelect.value) || 0;
+  levelSelect.replaceChildren(...LEVELS.map((l, i) => new Option(l.name, i)));
+  levelSelect.value = keep < LEVELS.length ? keep : 0;
+}
+function storeCustom(){
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(LEVELS.slice(BUILTIN_COUNT))); } catch (e){}
+}
+function addMaze(m){
+  let i = LEVELS.findIndex(l => l.name === m.name && signature(l) === signature(m));
+  if (i < 0){ i = LEVELS.push(m) - 1; storeCustom(); fillLevelSelect(); }
+  return i;
+}
+function selectLevel(i){ levelSelect.value = i; loadLevel(i); }
+
+function findProgramLevel(level, d, outer){
+  const current = Number(levelSelect.value);
+  if (!d) return Number.isInteger(level) && LEVELS[level] ? level : current;
+  const m = { name: 'Eigen doolhof', grid: d.grid, startDir: d.startDir, maxBlocks: d.maxBlocks, blocks: d.toegestaneBlokken, maxVars: d.maxVars };
+  const i = LEVELS.findIndex(l => signature(l) === signature(m));
+  if (i >= 0) return i;
+  if (Number.isInteger(level) && level >= 0 && level < BUILTIN_COUNT) return level;
+  const payload = JSON.parse(fromBase64(outer.data));
+  return addMaze(checkMaze({ ...m, name: payload.levelNaam }));
+}
+
+function mazeMessage(text){ $('edMsg').textContent = text; }
+$('mazeLoadBtn').addEventListener('click', () => { if (!isRunning) $('mazeInput').click(); });
+$('mazeInput').addEventListener('change', async () => {
+  const file = $('mazeInput').files[0];
+  $('mazeInput').value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const list = Array.isArray(data) ? data : data.doolhoven;
+    if (!Array.isArray(list) || !list.length) throw new Error('Geen doolhoven gevonden.');
+    const mazes = list.map((m, i) => {
+      try { return checkMaze(m); } catch (e){ throw new Error(`Doolhof ${i + 1}: ${e.message}`); }
+    });
+    const first = mazes.map(addMaze)[0];
+    showTab(false);
+    selectLevel(first);
+    showMessage(`${mazes.length} doolhof/doolhoven geladen.`, 'success');
+  } catch (e){ mazeMessage('Laden mislukt. ' + e.message, 'error'); }
+});
+$('mazeSaveBtn').addEventListener('click', async () => {
+  const doolhoven = LEVELS.slice(BUILTIN_COUNT);
+  if (!doolhoven.length){ mazeMessage('Er zijn nog geen eigen doolhoven.', 'info'); return; }
+  const text = JSON.stringify({ format: MAZE_FORMAT, doolhoven });
+  const naam = await saveAs(new Blob([text], { type: 'application/json' }), 'doolhoven.json');
+  if (naam) mazeMessage('Doolhoven opgeslagen als ' + naam + '.', 'info');
+});
+$('mazeClearBtn').addEventListener('click', () => {
+  if (isRunning || !confirm('Alle eigen doolhoven wissen uit deze browser?')) return;
+  LEVELS.length = BUILTIN_COUNT;
+  storeCustom(); levelSelect.value = 0; fillLevelSelect(); loadLevel(0);
+  edCurrent = null; edList();
+});
+
+// Tekenpagina
+let edCells = [];
+function edRender(){
+  const w = edCells[0].length, el = $('edGrid');
+  el.style.gridTemplateColumns = `repeat(${w}, 22px)`;
+  el.replaceChildren(...edCells.flatMap((row, r) => row.map((v, c) => {
+    const d = document.createElement('div');
+    d.dataset.r = r; d.dataset.c = c;
+    d.style.background = ['#31485F','#E3EBF1','#27D3F5','#F5A524'][v];
+    d.textContent = v === 2 ? 'S' : v === 3 ? 'F' : '';
+    return d;
+  })));
+}
+function edResize(){
+  const size = id => Math.min(40, Math.max(3, parseInt($(id).value, 10) || 3));
+  const w = size('edW'), h = size('edH');
+  edCells = Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => edCells[r]?.[c] ?? 0));
+  edRender();
+}
+let edCurrent = null;   // het bewaarde doolhof dat nu getekend wordt
+let edValue = 1, edDirty = false;
+function edList(){
+  $('edList').replaceChildren(...LEVELS.slice(BUILTIN_COUNT).map(l => {
+    const li = document.createElement('li'); li.textContent = l.name; return li;
+  }));
+}
+function edPaint(e){
+  const d = document.elementFromPoint(e.clientX, e.clientY);
+  if (!d || d.parentElement !== $('edGrid')) return;
+  const v = edValue, r = Number(d.dataset.r), c = Number(d.dataset.c);
+  if (edCells[r][c] === v) return;
+  if (v >= 2) edCells = edCells.map(row => row.map(x => x === v ? 1 : x));   // maar één start en doel
+  edCells[r][c] = v;
+  edDirty = true;
+  edRender();
+}
+$('edGrid').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.target.releasePointerCapture(e.pointerId);
+  const { r, c } = e.target.dataset;
+  if (r === undefined) return;
+  const tool = Number($('edTool').value);
+  edValue = e.button === 2 || edCells[r][c] === tool ? 0 : tool;
+  edPaint(e);
+});
+$('edGrid').addEventListener('contextmenu', e => e.preventDefault());
+$('edNew').addEventListener('click', () => {
+  if (edDirty && !confirm('De huidige tekening is niet bewaard. Toch wissen?')) return;
+  edCurrent = null; edDirty = false; edCells = [];
+  $('edName').value = 'Mijn doolhof ' + (LEVELS.length - BUILTIN_COUNT + 1);
+  $('edTool').value = '1';
+  $('edError').textContent = '';
+  edResize();
+});
+$('edGrid').addEventListener('pointermove', e => { if (e.buttons) edPaint(e); });
+$('edW').addEventListener('change', edResize);
+$('edH').addEventListener('change', edResize);
+Object.keys(TOOLBOX_BLOCKS).forEach(k => {
+  const l = document.createElement('label'), box = document.createElement('input');
+  box.type = 'checkbox'; box.value = k; box.checked = true;
+  l.append(box, ' ' + k); $('edBlocks').append(l);
+});
+function showTab(maze){
+  if (maze && isRunning) stopCode();
+  $('editor').hidden = !maze;
+  document.querySelector('main').hidden = maze;
+  document.querySelector('.level-bar').hidden = maze;
+  [['tabPlay', !maze], ['tabMaze', maze]].forEach(([id, on]) => {
+    $(id).classList.toggle('secondary', !on);
+    $(id).setAttribute('aria-pressed', on);
+  });
+  $('edMsg').textContent = $('edError').textContent = '';
+  if (maze) edList(); else Blockly.svgResize(workspace);
+}
+$('tabPlay').addEventListener('click', () => showTab(false));
+$('tabMaze').addEventListener('click', () => showTab(true));
+edResize();
+$('edAdd').addEventListener('click', () => {
+  try {
+    const blocks = [...$('edBlocks').querySelectorAll('input:checked')].map(b => b.value);
+    if (!blocks.length) throw new Error('Kies minstens één blok.');
+    const m = checkMaze({ name: $('edName').value, grid: edCells, startDir: $('edDir').value,
+      maxBlocks: parseInt($('edMax').value, 10), maxVars: parseInt($('edVars').value, 10), blocks });
+    const i = LEVELS.indexOf(edCurrent);
+    if (i >= 0){ LEVELS[i] = m; storeCustom(); fillLevelSelect(); selectLevel(i); }
+    else selectLevel(addMaze(m));
+    edCurrent = LEVELS[Number(levelSelect.value)];
+    edDirty = false;
+    edList();
+    $('edError').textContent = `"${m.name}" staat in de lijst.`;
+  } catch (e){ $('edError').textContent = e.message; }
+});
+
+try {
+  JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]').forEach(m => LEVELS.push(checkMaze(m)));
+} catch (e){ console.error(e); }
+fillLevelSelect();
 
 loadLevel(0);
 </script>
