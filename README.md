@@ -17,11 +17,11 @@ Niets te installeren en geen account nodig. Een browser met internet volstaat.
 
 ## In vijf minuten uitproberen
 
-1. Open de link en kies **Hoofdstuk 1**, **Level 1**.
+1. Open de link en kies **Rechtdoor!**.
 2. Sleep *ga vooruit* naar het werkblad, meerdere keren na elkaar.
-3. Klik op **▶ Uitvoeren** en kijk of de muis het oplaadstation haalt.
-4. Kies **Hoofdstuk 2** en los level 3 op met een lus (maximaal 3 blokken).
-5. Klik op **🐍 Tekstmodus**, verander een getal en zie het blok mee veranderen.
+3. Klik op **▶ Uitvoeren** en kijk of de muis de oplader haalt.
+4. Kies **Jammie!** en raap alle koekjes op.
+5. Klik op **🐍 Tekstmodus** om je blokken als tekst te zien.
 6. Klik op **Downloaden** en daarna op **Laden** om het bestand te controleren.
 
 Tussen twee uitvoeringen geldt een wachttijd van 30 seconden. Zo denken leerlingen eerst na in plaats van te gokken.
@@ -33,13 +33,16 @@ Kies bovenaan eerst een hoofdstuk en dan een level.
 
 | Hoofdstuk | Inhoud |
 |---|---|
-| 1. De eerste stappen | Level 1 en 2 |
-| 2. Lussen | Level 3 tot 6 |
-| 3. Keuzes maken | Level 7 tot 9 |
-| 4. Uitdagingen | Vijf grotere doolhoven |
+| Hoofdstuk 1 | Rechtdoor!, Bochtje, Draaien maar, Jammie!, Pari Party |
 | Eigen doolhoven | Verschijnt zodra je er zelf hebt |
 
 Elk level bepaalt welke blokken beschikbaar zijn en vaak ook hoeveel je er mag gebruiken.
+
+### Uitleg bij een level
+Een level kan openen met een venstertje met instructies. Met **ℹ Uitleg** kan de leerling het opnieuw lezen. Voor eigen doolhoven vul je in de editor **Uitleg bij de start** in; voor standaardlevels het veld `uitleg` bij `LEVELS`.
+
+### Kruimeltjes
+In sommige doolhoven liggen kruimeltjes. De muis pikt ze op door eroverheen te rijden, in een volgorde naar keuze. Pas als alles op is, telt de oplader (een USB-C-stekker) als einddoel. In de editor kies je bij **Teken** voor **Kruimeltje**. Teken je een open vlak, dan moeten leerlingen zelf een route bedenken.
 
 ### Blokken
 Sleep blokken uit het menu naar het werkblad. Met **Shift** ingedrukt kun je meerdere blokken selecteren, en die kopiëren en plakken met Ctrl+C en Ctrl+V (Cmd op Mac).
@@ -48,10 +51,11 @@ Sleep blokken uit het menu naar het werkblad. Met **Shift** ingedrukt kun je mee
 - **▶ Uitvoeren** start altijd vanaf het begin en wist de vorige pootafdrukken.
 - **■ Stop** breekt het programma af.
 - Met de **schuifbalk** regel je de snelheid.
+- **🔊 Geluid aan** zet de motor- en laadgeluidjes uit of aan, handig in een volle klas.
 - De tellers tonen het aantal blokken en uitvoeringen.
 
 ### Tekstmodus
-Wat je typt verschijnt als blokken, en omgekeerd.
+Met **🐍 Tekstmodus** neemt een tekstvak de plaats van het werkblad in. Wat je typt wordt blokken, en omgekeerd. Met **🧩 Terug naar blokken** wissel je terug.
 
 ```
 while not charging:

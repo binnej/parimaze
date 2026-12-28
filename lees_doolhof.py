@@ -47,6 +47,7 @@ def simuleer(grid, start_dir, werkblad):
     r, c = next((r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 2)
     st = dict(r=r, c=c, d=DIRS.get(start_dir, 1), steps=0, loops=0, goal=False, crashed=False)
 
+    kruimels = {(y, x) for y in range(rows) for x in range(cols) if grid[y][x] == 4}
     def open_(r, c): return 0 <= r < rows and 0 <= c < cols and grid[r][c] != 0
     def sense(k):
         dr, dc = DELTAS[(st['d'] + k) % 4]
@@ -92,7 +93,8 @@ def simuleer(grid, start_dir, werkblad):
                 st['crashed'] = True
                 raise Stop()
             st['r'], st['c'] = nr, nc
-            if grid[nr][nc] == 3: st['goal'] = True
+            kruimels.discard((nr, nc))
+            if grid[nr][nc] == 3 and not kruimels: st['goal'] = True
         elif t == 'maze_turn_left': tick(); st['d'] = (st['d'] + 3) % 4
         elif t == 'maze_turn_right': tick(); st['d'] = (st['d'] + 1) % 4
         elif t == 'maze_mem_set': mem[str(b['fields']['VAR'])] = getal(i.get('VALUE'))

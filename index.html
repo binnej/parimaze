@@ -278,14 +278,33 @@
   #secretBtn{ position:fixed; right:10px; bottom:8px; z-index:20; background:transparent; border:0; color:#8FA6BC; padding:4px 10px; font-size:20px; }
   #codeDialog{ background:#1C2B3D; color:#E4EEF6; border:2px solid #27D3F5; border-radius:10px; }
   #codeInput{ width:8em; padding:6px; margin-right:8px; }
-  #mazeSvg .dock{ fill:#2E9D6B; stroke:#14563A; stroke-width:2; }
-  #mazeSvg .dock-pin{ fill:#F5A524; }
-  #mazeSvg .bolt{ fill:#FFE27A; stroke:#7A4E00; stroke-width:1; stroke-linejoin:round; }
-  .bw #mazeSvg .dock{ fill:#DDDDDD; stroke:#000000; }
-  .bw #mazeSvg .dock-pin, .bw #mazeSvg .bolt{ fill:#000000; stroke:#000000; }
-  textarea#codeView{ display:block; width:100%; border:0; border-top:1px solid #2E4259; resize:vertical; max-height:none; tab-size:4; }
-  textarea#codeView[hidden]{ display:none; }
-  #codeError{ margin:0; padding:8px 18px; background:#40212A; color:#FFA595; }
+  #mazeSvg .usb-cable{ fill:none; stroke:#22313F; stroke-width:4; stroke-linecap:round; }
+  #mazeSvg .usb-metal{ fill:#C5D2DD; stroke:#22313F; stroke-width:1.5; }
+  #mazeSvg .usb-hole{ fill:#22313F; }
+  #mazeSvg .usb-body{ fill:#1594B0; stroke:#22313F; stroke-width:2; }
+  #mazeSvg .floor.finish{ stroke:#1594B0; filter:drop-shadow(0 0 3px #27D3F5); }
+  #mazeSvg .crumb{ fill:#C68A45; stroke:#6E4518; stroke-width:1; }
+  .bw #mazeSvg .usb-metal{ fill:#FFFFFF; stroke:#000000; }
+  .bw #mazeSvg .usb-body{ fill:#777777; stroke:#000000; }
+  .bw #mazeSvg .usb-cable{ stroke:#000000; }
+  .bw #mazeSvg .floor.finish{ stroke:#000000; filter:none; }
+  .bw #mazeSvg .crumb{ fill:#555555; stroke:#000000; }
+  #edList li{ margin:6px 0; }
+  #edList button[aria-pressed="true"]{ border-color:#27D3F5; background:#16303F; }
+  #introDialog{ max-width:min(440px, 90vw); background:#1C2B3D; color:#E4EEF6; border:2px solid #27D3F5; border-radius:12px; padding:20px 24px; }
+  #introDialog::backdrop{ background:rgba(10,16,26,.65); }
+  #introTitle{ margin:0 0 10px; font-family:'Space Grotesk', sans-serif; font-size:20px; }
+  #introText{ white-space:pre-wrap; line-height:1.5; }
+  #introBtn[hidden]{ display:none; }
+  .ed-wide{ flex-basis:100%; }
+  #edIntro{ display:block; width:100%; max-width:520px; font:inherit; }
+  .work{ position:relative; }
+  #textPane{ position:absolute; inset:0; z-index:80; display:flex; flex-direction:column; background:#142030; }
+  #textPane[hidden]{ display:none; }
+  #textPane textarea#codeView{ flex:1; min-height:0; max-height:none; resize:none; border:0; font-size:16px; }
+  #mazeSvg .usb-slot{ stroke:#22313F; stroke-width:2.5; stroke-linecap:round; }
+  #mazeSvg .usb-grip{ stroke:#A8E8F8; stroke-width:2; stroke-linecap:round; }
+  .bw #mazeSvg .usb-grip{ stroke:#FFFFFF; }
 </style>
 </head>
 <body>
@@ -311,7 +330,13 @@
       <span>WERKBLAD</span>
       <span id="blockCountTop"></span>
     </div>
-    <div id="blocklyDiv"></div>
+    <div class="work">
+      <div id="blocklyDiv"></div>
+      <div id="textPane" hidden>
+    <textarea id="codeView" rows="10" spellcheck="false" autocapitalize="off" aria-label="Programma als tekst" placeholder="step" hidden></textarea>
+    <p id="codeError" role="status" hidden></p>
+      </div>
+    </div>
     <p class="hint">Meerdere blokken: Shift+klik, of Shift+slepen over een leeg stuk. Ctrl/⌘ + C kopiëren, V plakken, Delete wissen.</p>
     <div class="controls">
       <button id="exportBtn" class="secondary" title="Download je programma als bestand">Downloaden</button>
@@ -326,12 +351,12 @@
       <svg id="mazeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
     <div id="message"></div>
-    <textarea id="codeView" rows="10" spellcheck="false" autocapitalize="off" aria-label="Programma als tekst" placeholder="step" hidden></textarea>
-    <p id="codeError" role="status" hidden></p>
     <div class="controls">
       <button id="runBtn">▶ Uitvoeren</button>
       <button id="stopBtn" class="secondary" disabled>■ Stop</button>
       <button id="codeBtn" class="secondary" aria-pressed="false" title="Typ je programma; tekst en blokken blijven gelijk">🐍 Tekstmodus</button>
+      <button id="introBtn" class="secondary" hidden>ℹ Uitleg</button>
+      <button id="soundBtn" class="secondary" aria-pressed="true">🔊 Geluid aan</button>
       <button id="printBtn" class="secondary" aria-pressed="false" title="Toon het doolhof in grijswaarden om af te drukken">🖨 Printversie</button>
       <label class="speed" for="speedSlider">Tempo
         <input type="range" id="speedSlider" min="0" max="100" value="32" step="1" title="Tijd per stap: links snel, rechts traag">
@@ -356,11 +381,12 @@
   <div class="ed-row"><button id="edNew">➕ Nieuw doolhof</button></div>
   <div class="ed-row">
     <label>Naam <input id="edName" value="Mijn doolhof"></label>
+    <label class="ed-wide">Uitleg bij de start <textarea id="edIntro" rows="3" maxlength="1000" placeholder="Leeg = geen venster"></textarea></label>
     <label>Breedte <input id="edW" type="number" min="3" max="40" value="10"></label>
     <label>Hoogte <input id="edH" type="number" min="3" max="40" value="8"></label>
   </div>
   <div class="ed-row">
-    <label>Teken <select id="edTool"><option value="1">Pad</option><option value="0">Muur</option><option value="2">Start</option><option value="3">Doel</option></select></label>
+    <label>Teken <select id="edTool"><option value="1">Pad</option><option value="0">Muur</option><option value="2">Start</option><option value="3">Oplader</option><option value="4">Kruimeltje</option></select></label>
     <label>Kijkrichting <select id="edDir"><option>noord</option><option selected>oost</option><option>zuid</option><option>west</option></select></label>
     <label>Aantal geheugens <input id="edVars" type="number" min="0" max="10" value="3"></label>
     <label>Max. blokken <input id="edMax" type="number" min="1" placeholder="geen"></label>
@@ -375,6 +401,11 @@
   <ol id="edList"></ol>
 </section>
 
+<dialog id="introDialog">
+  <h2 id="introTitle"></h2>
+  <p id="introText"></p>
+  <form method="dialog"><button autofocus>Aan de slag</button></form>
+</dialog>
 <button id="secretBtn" type="button" aria-label="Extra">*</button>
 <dialog id="codeDialog">
   <form method="dialog">
@@ -406,235 +437,11 @@ const MIN_SECONDS_BETWEEN_RUNS = 30;
 //              'niet'           (draait een voorwaarde om)
 // ============================================================
 const LEVELS = [
-  {
-    name: "Level 1 — rechtdoor",
-    grid: [
-      [0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,3,0],
-      [0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 5,
-    blocks: ['vooruit'],
-  },
-  {
-    name: "Level 2 — een bocht",
-    grid: [
-      [0,0,0,0,0,0],
-      [0,2,1,1,0,0],
-      [0,0,0,1,0,0],
-      [0,0,0,1,3,0],
-      [0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 9,
-    blocks: ['vooruit', 'rechts'],
-  },
-  {
-    name: "Level 3 — gebruik een lus",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,1,1,3,0],
-      [0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 3,
-    blocks: ['vooruit', 'herhaal', 'herhaalKeer'],
-  },
-
-  {
-    name: "Level 4 — probeerseltje",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,1,1,1,1,3,0,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 3,
-    blocks: ['vooruit', 'herhaal', 'herhaalKeer'],
-  },
-
-  {
-    name: "Level 5 — linksaf",
-    grid: [
-      [0,0,0,0,0,0,0],
-      [0,0,0,1,1,3,0],
-      [0,0,0,1,0,0,0],
-      [0,2,1,1,0,0,0],
-      [0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 10,
-    blocks: ['vooruit', 'links', 'rechts'],
-  },
-  {
-    name: "Level 6 — een lus met meer blokken (trap)",
-    grid: [
-      [0,0,0,0,0,0],
-      [0,2,1,0,0,0],
-      [0,0,1,1,0,0],
-      [0,0,0,1,1,0],
-      [0,0,0,0,3,0],
-      [0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer'],
-  },
-  {
-    name: "Level 7 — als er een bocht is (als)",
-    grid: [
-      [0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,0],
-      [0,0,0,0,0,1,0],
-      [0,0,0,0,0,1,0],
-      [0,3,1,1,1,1,0],
-      [0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'padVooruit', 'padLinks', 'padRechts'],
-  },
-  {
-    name: "Level 8 — links én rechts (twee keer als)",
-    grid: [
-      [0,0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,0,0,0,0],
-      [0,0,0,0,1,0,0,0,0],
-      [0,0,0,0,1,1,1,1,0],
-      [0,0,0,0,0,0,0,1,0],
-      [0,0,0,3,1,1,1,1,0],
-      [0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 9,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'padVooruit', 'padLinks', 'padRechts'],
-  },
-  {
-    name: "Level 9 — de spiraal (als … anders)",
-    grid: [
-      [0,0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,1,1,0],
-      [0,0,0,0,0,0,0,1,0],
-      [0,1,1,1,1,1,0,1,0],
-      [0,1,0,0,0,1,0,1,0],
-      [0,1,0,3,1,1,0,1,0],
-      [0,1,0,0,0,0,0,1,0],
-      [0,1,1,1,1,1,1,1,0],
-      [0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 6,
-    blocks: ['vooruit', 'links', 'rechts', 'herhaal', 'herhaalKeer', 'als', 'alsAnders', 'padVooruit', 'padLinks', 'padRechts'],
-  },
-  {
-    name: "Uitdaging 1 — doodlopende wegen",
-    grid: [
-      [0,0,0,0,0,0,0,0,0],
-      [0,2,1,1,1,1,1,1,0],
-      [0,0,0,1,0,0,0,0,0],
-      [0,1,0,1,0,1,1,1,0],
-      [0,1,0,1,0,1,0,1,0],
-      [0,1,1,1,1,1,0,3,0],
-      [0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 9,
-  },
-  {
-    name: "Uitdaging 2 — het grote doolhof",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,2,0,1,1,1,1,1,1,1,1,1,0],
-      [0,1,0,1,0,0,0,0,0,0,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,1,1,0],
-      [0,0,0,0,0,1,0,1,0,1,0,0,0],
-      [0,1,1,1,1,1,0,1,0,1,0,1,0],
-      [0,0,0,1,0,0,0,1,0,1,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,0,1,0],
-      [0,1,0,0,0,0,0,0,0,1,0,1,0],
-      [0,1,1,1,1,1,1,1,1,1,1,3,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 9,
-  },
-  {
-    name: "Uitdaging 3 — het labyrint",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,3,0,1,1,1,1,1,1,1,0,2,1,1,0],
-      [0,1,0,1,0,0,0,0,0,1,0,0,0,1,0],
-      [0,1,0,1,1,1,0,1,0,1,0,1,1,1,0],
-      [0,1,0,0,0,1,0,1,0,1,0,1,0,0,0],
-      [0,1,1,1,1,1,0,1,1,1,0,1,1,1,0],
-      [0,0,0,0,0,0,0,1,0,0,0,0,0,1,0],
-      [0,1,1,1,1,1,0,1,1,1,0,1,1,1,0],
-      [0,1,0,0,0,1,0,0,0,1,0,1,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,0,1,0,1,0],
-      [0,0,0,1,0,1,0,0,0,1,0,1,0,1,0],
-      [0,1,1,1,0,1,0,1,1,1,0,1,0,1,0],
-      [0,1,0,0,0,1,0,1,0,0,0,1,0,1,0],
-      [0,1,1,1,0,1,1,1,1,1,1,1,0,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 12,
-  },
-  {
-    name: "Uitdaging 4 — het brede labyrint",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,3,1,1,0,1,1,1,1,1,1,1,1,1,1,1,0,2,1,1,0],
-      [0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0],
-      [0,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0],
-      [0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0],
-      [0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,0],
-      [0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0],
-      [0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0],
-      [0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,0],
-      [0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0],
-      [0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0],
-      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "oost",
-    maxBlocks: 12,
-  },
-  {
-    name: "Uitdaging 5 — het reuzenlabyrint",
-    grid: [
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      [0,3,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0],
-      [0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0],
-      [0,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0],
-      [0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0],
-      [0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0],
-      [0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0],
-      [0,1,0,1,1,1,0,2,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,0],
-      [0,1,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0],
-      [0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0],
-      [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0],
-      [0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0],
-      [0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0],
-      [0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0],
-      [0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0],
-      [0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0],
-      [0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0],
-      [0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0],
-      [0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0],
-      [0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0],
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    ],
-    startDir: "zuid",
-    maxBlocks: 12,
-  },
-
+  {"name":"Rechtdoor!","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,0,0,0,0,0,0]],"startDir":"oost","maxVars":0,"blocks":["vooruit","links","rechts"]},
+  {"name":"Bochtje","grid":[[0,0,0,0,0],[0,0,0,3,0],[0,0,0,1,0],[0,2,1,1,0],[0,0,0,0,0]],"startDir":"oost","maxBlocks":5,"maxVars":0,"blocks":["vooruit","links","rechts"]},
+  {"name":"Draaien maar","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,0,0,0,0,0,0]],"startDir":"west","maxBlocks":6,"maxVars":0,"blocks":["vooruit","links","rechts"]},
+  {"name":"Jammie!","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,1,1,1,1,1,0],[0,1,1,4,1,4,0],[0,1,1,1,1,1,0],[0,1,1,4,1,4,0],[0,0,0,0,0,0,0]],"uitleg":"Er liggen kruimels van koekjes op de grond in de refter! Pari mag dan wel een robot zijn, voor koekjes heeft ze een zwak hart. Rijd eerst over de koekjes. Pas daarna mag je naar het laadstation.","startDir":"oost","maxBlocks":15,"maxVars":0,"blocks":["vooruit","links","rechts"]},
+  {"name":"Pari Party","grid":[[0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,2,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,3,0],[0,0,0,0,0,0,0,0,0,0]],"uitleg":"Zo tijd voor ontspanning! Ondertussen is Pari terug opgeladen. Programmeer een dansje voor Pari! Je hoeft niet te eindigen bij de oplader. Maak er vooral een mooi dansje van!","startDir":"west","maxVars":0,"blocks":["vooruit","links","rechts"]},
 ];
 // ============================================================
 
@@ -870,6 +677,7 @@ function findMarker(value){
       if (grid[r][c] === value) return { r, c };
   return null;
 }
+let crumbsLeft = new Set();   // nog op te pikken kruimeltjes, als 'rij,kolom'
 function moveForward(){
   steps++; idle = 0;
   if (limitOn && steps > MAX_ACTIONS) throw new MazeLimit();
@@ -882,7 +690,8 @@ function moveForward(){
   }
   simState.row = nr; simState.col = nc;
   actions.push({ type:'move', row:nr, col:nc, dir:simState.dir });
-  if (currentLevel.grid[nr][nc] === 3) reachedGoal = true;
+  crumbsLeft.delete(nr + ',' + nc);
+  if (currentLevel.grid[nr][nc] === 3 && !crumbsLeft.size) reachedGoal = true;
 }
 function turnLeft(){
   steps++; idle = 0;
@@ -941,14 +750,22 @@ function buildMazeSvg(){
       svg.appendChild(rect);
 
       if (val === 3){
-        // oplaadstation: laadplaat met twee contactpunten en een bliksem
-        const dock = document.createElementNS(ns,'g');
-        dock.setAttribute('transform', `translate(${x} ${y}) scale(${TILE/40})`);
-        dock.innerHTML = `<rect class="dock" x="5" y="5" width="30" height="30" rx="7"/>
-          <rect class="dock-pin" x="11" y="7" width="6" height="4" rx="1"/>
-          <rect class="dock-pin" x="23" y="7" width="6" height="4" rx="1"/>
-          <path class="bolt" d="M23 12 L13 23 H19 L17 33 L28 20 H21 Z"/>`;
-        svg.appendChild(dock);
+        // oplaadpunt: een USB-stekker met kabel
+        const usb = document.createElementNS(ns,'g');
+        usb.setAttribute('transform', `translate(${x} ${y}) scale(${TILE/40})`);
+        usb.innerHTML = `<path class="usb-cable" d="M20 31 V38"/>
+          <rect class="usb-metal" x="13.5" y="4" width="13" height="16" rx="5"/>
+          <path class="usb-slot" d="M18 8.5 H22"/>
+          <rect class="usb-body" x="10" y="16" width="20" height="17" rx="7"/>
+          <path class="usb-grip" d="M16 27 H24"/>`;
+        svg.appendChild(usb);
+      }
+      if (val === 4){
+        const crumb = document.createElementNS(ns,'g');
+        crumb.setAttribute('class', 'crumb'); crumb.dataset.cell = r + ',' + c;
+        crumb.setAttribute('transform', `translate(${x} ${y}) scale(${TILE/40})`);
+        crumb.innerHTML = `<path d="M13 18 l6 -4 5 4 -3 6 -7 -1z"/><circle cx="27" cy="26" r="2.5"/><circle cx="14" cy="28" r="1.8"/>`;
+        svg.appendChild(crumb);
       }
     }
   }
@@ -1027,6 +844,7 @@ function makeProgram(){
   const code = 'const mem = {};\n' + Blockly.JavaScript.workspaceToCode(workspace);
   simState = { row: startRow, col: startCol, dir: startDirNum };
   actions = [];
+  crumbsLeft = new Set(currentLevel.grid.flatMap((row, r) => row.map((v, c) => v === 4 ? r + ',' + c : null)).filter(Boolean));
   steps = 0; idle = 0; reachedGoal = false; crashed = false;
   const fn = new GeneratorFunction('moveForward','turnLeft','turnRight','pathForward','pathLeft','pathRight','isDone','loopCheck', code);
   return fn(moveForward, turnLeft, turnRight, pathForward, pathLeft, pathRight, isDone, loopCheck);
@@ -1071,9 +889,67 @@ function setRunning(on){
   updateRunBtn();
 }
 
+// ---------- Geluidjes (gemaakt met Web Audio, geen geluidsbestanden) ----------
+let audio = null, soundOn = true;
+function unlockAudio(){   // browsers laten geluid pas toe na een klik
+  try { audio ||= new AudioContext(); audio.resume(); } catch (e){ audio = null; }
+}
+function tone(type, from, to, start, dur, vol){
+  const t = audio.currentTime + start, osc = audio.createOscillator(), gain = audio.createGain(), filter = audio.createBiquadFilter();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.linearRampToValueAtTime(to, t + dur);
+  filter.type = 'lowpass'; filter.frequency.value = 1800;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+  gain.gain.linearRampToValueAtTime(0, t + dur);
+  osc.connect(filter).connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function playSound(kind){
+  if (!soundOn || !audio) return;
+  const d = Math.min(0.25, stepDelay() / 1000 * 0.8);   // korter bij een hoog tempo
+  if (kind === 'move'){ const k = d / 4; tone('triangle', 900, 1300, 0, k, 0.025); tone('triangle', 1000, 1450, k * 1.5, k, 0.018); }   // twee vlugge trippeltjes
+  else if (kind === 'yum') yum();   // "hmmmmm!" bij een koekje
+  else if (kind === 'turn'){ tone('square', 320, 520, 0, d / 2, 0.02); tone('square', 520, 340, d / 2, d / 2, 0.02); }   // servo
+  else if (kind === 'crash') tone('triangle', 130, 50, 0, 0.3, 0.15);
+  else if (kind === 'charge') [440, 554, 659, 880].forEach((f, i) => tone('sine', f, f * 1.02, i * 0.13, 0.18, 0.08));
+}
+// Een vrolijk elektronisch "hmmm!": omhoog, even wiebelen en een hoog uithaaltje.
+function yum(){
+  const t = audio.currentTime + 0.03, osc = audio.createOscillator(), lfo = audio.createOscillator();
+  const depth = audio.createGain(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  osc.type = 'square';
+  [[0, 420], [0.1, 620], [0.28, 580], [0.42, 940]].forEach(([at, f], i) => osc.frequency[i ? 'linearRampToValueAtTime' : 'setValueAtTime'](f, t + at));
+  lfo.frequency.value = 14; depth.gain.value = 28;
+  lfo.connect(depth).connect(osc.frequency);
+  filter.type = 'lowpass'; filter.frequency.value = 1500; filter.Q.value = 6;   // klinkt als gesloten mond
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.05, t + 0.04);
+  gain.gain.setValueAtTime(0.05, t + 0.36);
+  gain.gain.linearRampToValueAtTime(0, t + 0.46);
+  osc.connect(filter).connect(gain).connect(audio.destination);
+  osc.start(t); lfo.start(t); osc.stop(t + 0.48); lfo.stop(t + 0.48);
+}
+document.getElementById('soundBtn').addEventListener('click', e => {
+  soundOn = !soundOn;
+  e.currentTarget.setAttribute('aria-pressed', soundOn);
+  e.currentTarget.textContent = soundOn ? '🔊 Geluid aan' : '🔇 Geluid uit';
+});
+
+// Een kort tikje vooruit en terug: de snuit botst tegen de muur.
+function bump(){
+  const y = v => ({ transform: `translateY(${-v * TILE}px)` });   // in de tekening is 'omhoog' vooruit
+  document.getElementById('pegmanBody').animate([y(0), y(0.2), y(-0.07), y(0.09), y(0)], { duration: 380, easing: 'ease-out' });
+}
+
 function renderAction(a){
+  playSound(a.type);
+  if (a.type === 'crash') bump();
   if (a.type === 'move'){
     lastPos = { row:a.row, col:a.col };
+    const crumb = svg.querySelector(`.crumb[data-cell="${a.row},${a.col}"]:not([display])`);
+    if (crumb){ crumb.setAttribute('display', 'none'); playSound('yum'); }
     placePegman(a.row, a.col, a.dir);
     addFootprint(a.row, a.col, a.dir);
   } else if (a.type === 'turn'){
@@ -1103,6 +979,7 @@ function runCode(){
     return;
   }
 
+  unlockAudio();
   recordRunStart();
   setRunning(true);
   let hinted = false;
@@ -1130,7 +1007,8 @@ function runCode(){
     setRunning(false);
     if (problem === 'stuck') showMessage('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
     else if (problem === 'error') showMessage('Er ging iets mis in je programma.', 'error');
-    else if (reachedGoal){ showMessage('Oplaadstation bereikt, de robotmuis laadt op! 🔋', 'success'); recordGoal(); startDance(); }
+    else if (reachedGoal){ showMessage('De robotmuis hangt aan de oplader! 🔋', 'success'); recordGoal(); startDance(); playSound('charge'); }
+    else if (!crashed && crumbsLeft.size) showMessage(`Er liggen nog ${crumbsLeft.size} kruimeltje(s). Pik ze allemaal op en eindig bij de oplader.`, 'info');
     else if (crashed) showMessage('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
     else showMessage('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');
   };
@@ -1156,6 +1034,7 @@ function resetView(){
   stopDance();
   document.getElementById('footprints').innerHTML = '';
   footKeys.clear();
+  svg.querySelectorAll('.crumb').forEach(el => el.removeAttribute('display'));
   lastPos = { row: startRow, col: startCol };
   placePegman(startRow, startCol, startDirNum);
 
@@ -1291,6 +1170,7 @@ function loadLevel(index){
   updateBlockCount();
   updateRunCount();
   updateCodeView();
+  showIntro(true);
 }
 
 function updateBlockCount(){
@@ -1386,7 +1266,7 @@ function fromBase64(b64){
 
 // Leesbare weergave van het doolhof en van het programma (handig voor nakijken)
 function mazeToAscii(grid){
-  const sym = ['#', '.', 'S', 'F'];
+  const sym = ['#', '.', 'S', 'F', 'K'];
   return grid.map(row => row.map(v => sym[v]).join(''));
 }
 const CONDITION_TEXT = {
@@ -1625,7 +1505,10 @@ codeView.addEventListener('keydown', e => {
 codeBtn.addEventListener('click', () => {
   codeView.hidden = !codeView.hidden;
   codeBtn.setAttribute('aria-pressed', !codeView.hidden);
-  codeBtn.textContent = codeView.hidden ? '🐍 Tekstmodus' : '🐍 Verberg tekst';
+  codeBtn.textContent = codeView.hidden ? '🐍 Tekstmodus' : '🧩 Terug naar blokken';
+  document.getElementById('textPane').hidden = codeView.hidden;
+  document.getElementById('blocklyDiv').inert = !codeView.hidden;
+  if (!codeView.hidden) setTimeout(() => codeView.focus());
   lastGen = null;
   setTextError('');
   updateCodeView();
@@ -1914,7 +1797,7 @@ const signature = m => JSON.stringify([m.grid, m.startDir, m.maxBlocks || null, 
 // Standaardlevels houden hun nummer; eigen doolhoven krijgen een sleutel op basis van de inhoud.
 function levelKey(){
   const i = Number(levelSelect.value);
-  return i < BUILTIN_COUNT ? i : 'c' + sha256(signature(LEVELS[i])).slice(0, 16);
+  return i < BUILTIN_COUNT ? 'h1-' + i : 'c' + sha256(signature(LEVELS[i])).slice(0, 16);
 }
 
 // Controleert een doolhof en geeft een opgeschoonde kopie terug (of gooit een fout).
@@ -1924,7 +1807,7 @@ function checkMaze(m){
   const grid = m.grid.map(r => Array.isArray(r) ? r.slice() : fail('Ongeldige rij.'));
   const h = grid.length, w = grid[0] ? grid[0].length : 0;
   if (h < 3 || w < 3 || h > 40 || w > 40) fail('Het rooster moet 3 tot 40 vakjes breed en hoog zijn.');
-  if (grid.some(r => r.length !== w || r.some(v => ![0,1,2,3].includes(v)))) fail('Alle rijen moeten even lang zijn en alleen 0, 1, 2, 3 bevatten.');
+  if (grid.some(r => r.length !== w || r.some(v => ![0,1,2,3,4].includes(v)))) fail('Alle rijen moeten even lang zijn en alleen 0 tot 4 bevatten.');
   const flat = grid.flat();
   if (flat.filter(v => v === 2).length !== 1 || flat.filter(v => v === 3).length !== 1) fail('Er moet precies één start en één doel zijn.');
   const todo = [flat.indexOf(2)], seen = new Set(todo);
@@ -1935,7 +1818,9 @@ function checkMaze(m){
     });
   }
   if (!seen.has(flat.indexOf(3))) fail('Het doel is niet bereikbaar vanaf de start.');
-  const out = { name: String(m.name || 'Eigen doolhof').slice(0, 80), grid,
+  if (flat.some((v, i) => v === 4 && !seen.has(i))) fail('Niet elk kruimeltje is bereikbaar vanaf de start.');
+  const uitleg = String(m.uitleg || '').trim().slice(0, 1000);
+  const out = { name: String(m.name || 'Eigen doolhof').slice(0, 80), grid, ...(uitleg && { uitleg }),
     startDir: ['noord','oost','zuid','west'].includes(m.startDir) ? m.startDir : 'oost' };
   if (Number.isInteger(m.maxBlocks) && m.maxBlocks > 0) out.maxBlocks = m.maxBlocks;
   if (Number.isInteger(m.maxVars) && m.maxVars >= 0 && m.maxVars <= 10) out.maxVars = m.maxVars;
@@ -1946,10 +1831,7 @@ function checkMaze(m){
 // Hoofdstukken: first = index (vanaf 0) in LEVELS van het eerste level.
 // Eigen doolhoven komen automatisch in het laatste hoofdstuk.
 const CHAPTERS = [
-  { name: 'Hoofdstuk 1 — De eerste stappen', first: 0 },
-  { name: 'Hoofdstuk 2 — Lussen', first: 2 },
-  { name: 'Hoofdstuk 3 — Keuzes maken', first: 6 },
-  { name: 'Hoofdstuk 4 — Uitdagingen', first: 9 },
+  { name: 'Hoofdstuk 1', first: 0 },
   { name: 'Eigen doolhoven', first: BUILTIN_COUNT },
 ];
 const chapterSelect = document.getElementById('chapterSelect');
@@ -1966,6 +1848,27 @@ function fillLevelSelect(index = Number(levelSelect.value) || 0){
   levelSelect.value = index;
 }
 chapterSelect.addEventListener('change', () => selectLevel(CHAPTERS[Number(chapterSelect.value)].first));
+function storeCustom(){
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(LEVELS.slice(BUILTIN_COUNT))); } catch (e){}
+}
+function addMaze(m){
+  let i = LEVELS.findIndex(l => l.name === m.name && signature(l) === signature(m));
+  if (i < 0){ i = LEVELS.push(m) - 1; storeCustom(); fillLevelSelect(); }
+  else if (m.uitleg && i >= BUILTIN_COUNT){ LEVELS[i] = m; storeCustom(); }   // nieuwere uitleg overnemen
+  return i;
+}
+// ---------- Uitleg bij het begin van een level ----------
+let introShownFor = null;
+function showIntro(force){
+  const text = currentLevel.uitleg || '';
+  $('introBtn').hidden = !text;
+  if (!text || !$('editor').hidden || (!force && introShownFor === currentLevel)) return;
+  introShownFor = currentLevel;
+  $('introTitle').textContent = currentLevel.name;
+  $('introText').textContent = text;
+  if (!$('introDialog').open) $('introDialog').showModal();
+}
+$('introBtn').addEventListener('click', () => showIntro(true));
 function selectLevel(i){ loadLevel(i); }
 
 function findProgramLevel(level, d, outer){
@@ -2020,8 +1923,8 @@ function edRender(){
   el.replaceChildren(...edCells.flatMap((row, r) => row.map((v, c) => {
     const d = document.createElement('div');
     d.dataset.r = r; d.dataset.c = c;
-    d.style.background = ['#31485F','#E3EBF1','#27D3F5','#F5A524'][v];
-    d.textContent = v === 2 ? 'S' : v === 3 ? '⚡' : '';
+    d.style.background = ['#31485F','#E3EBF1','#27D3F5','#1594B0','#E3EBF1'][v];
+    d.textContent = v === 2 ? 'S' : v === 3 ? '🔌' : v === 4 ? '🍪' : '';
     return d;
   })));
 }
@@ -2035,15 +1938,37 @@ let edCurrent = null;   // het bewaarde doolhof dat nu getekend wordt
 let edValue = 1, edDirty = false;
 function edList(){
   $('edList').replaceChildren(...LEVELS.slice(BUILTIN_COUNT).map(l => {
-    const li = document.createElement('li'); li.textContent = l.name; return li;
+    const li = document.createElement('li'), btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'secondary';
+    btn.textContent = '✏ ' + l.name;
+    btn.setAttribute('aria-pressed', l === edCurrent);
+    btn.addEventListener('click', () => edOpen(l));
+    li.append(btn); return li;
   }));
+}
+// Een bewaard doolhof opnieuw in de tekening zetten om het aan te passen.
+function edOpen(l){
+  if (edDirty && !confirm('De huidige tekening is niet bewaard. Toch een ander doolhof openen?')) return;
+  edCurrent = l; edDirty = false;
+  edCells = l.grid.map(row => [...row]);
+  $('edName').value = l.name;
+  $('edIntro').value = l.uitleg || '';
+  $('edW').value = l.grid[0].length;
+  $('edH').value = l.grid.length;
+  $('edDir').value = l.startDir;
+  $('edVars').value = l.maxVars ?? 3;
+  $('edMax').value = l.maxBlocks || '';
+  const allowed = l.blocks || ALL_BLOCK_KEYS;
+  $('edBlocks').querySelectorAll('input').forEach(box => { box.checked = allowed.includes(box.value); });
+  edRender(); edList();
+  $('edError').textContent = `"${l.name}" is geopend. Pas aan en klik op Bewaren in lijst.`;
 }
 function edPaint(e){
   const d = document.elementFromPoint(e.clientX, e.clientY);
   if (!d || d.parentElement !== $('edGrid')) return;
   const v = edValue, r = Number(d.dataset.r), c = Number(d.dataset.c);
   if (edCells[r][c] === v) return;
-  if (v >= 2) edCells = edCells.map(row => row.map(x => x === v ? 1 : x));   // maar één start en doel
+  if (v === 2 || v === 3) edCells = edCells.map(row => row.map(x => x === v ? 1 : x));   // maar één start en doel
   edCells[r][c] = v;
   edDirty = true;
   edRender();
@@ -2054,20 +1979,23 @@ $('edGrid').addEventListener('pointerdown', e => {
   const { r, c } = e.target.dataset;
   if (r === undefined) return;
   const tool = Number($('edTool').value);
-  edValue = e.button === 2 || edCells[r][c] === tool ? 0 : tool;
+  edValue = e.button === 2 || edCells[r][c] === tool ? (tool === 4 ? 1 : 0) : tool;
   edPaint(e);
 });
 $('edGrid').addEventListener('contextmenu', e => e.preventDefault());
 $('edNew').addEventListener('click', () => {
   if (edDirty && !confirm('De huidige tekening is niet bewaard. Toch wissen?')) return;
   edCurrent = null; edDirty = false; edCells = [];
+  $('edIntro').value = '';
   $('edName').value = 'Mijn doolhof ' + (LEVELS.length - BUILTIN_COUNT + 1);
   $('edTool').value = '1';
   $('edError').textContent = '';
   edResize();
+  edList();
 });
 $('edGrid').addEventListener('pointermove', e => { if (e.buttons) edPaint(e); });
 $('edW').addEventListener('change', edResize);
+$('edIntro').addEventListener('input', () => { edDirty = true; });
 $('edH').addEventListener('change', edResize);
 Object.keys(TOOLBOX_BLOCKS).forEach(k => {
   const l = document.createElement('label'), box = document.createElement('input');
@@ -2086,7 +2014,7 @@ function showTab(maze){
     $(id).setAttribute('aria-pressed', on);
   });
   $('edMsg').textContent = $('edError').textContent = '';
-  if (maze) edList(); else Blockly.svgResize(workspace);
+  if (maze) edList(); else { Blockly.svgResize(workspace); showIntro(); }
 }
 $('tabPlay').addEventListener('click', () => showTab(false));
 $('tabMaze').addEventListener('click', () => showTab(true));
@@ -2104,7 +2032,7 @@ $('edAdd').addEventListener('click', () => {
     const blocks = [...$('edBlocks').querySelectorAll('input:checked')].map(b => b.value);
     if (!blocks.length) throw new Error('Kies minstens één blok.');
     const m = checkMaze({ name: $('edName').value, grid: edCells, startDir: $('edDir').value,
-      maxBlocks: parseInt($('edMax').value, 10), maxVars: parseInt($('edVars').value, 10), blocks });
+      maxBlocks: parseInt($('edMax').value, 10), maxVars: parseInt($('edVars').value, 10), blocks, uitleg: $('edIntro').value });
     const i = LEVELS.indexOf(edCurrent);
     if (i >= 0){ LEVELS[i] = m; storeCustom(); fillLevelSelect(); selectLevel(i); }
     else selectLevel(addMaze(m));
@@ -2116,7 +2044,9 @@ $('edAdd').addEventListener('click', () => {
 });
 
 try {
-  JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]').forEach(m => LEVELS.push(checkMaze(m)));
+  JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]').map(checkMaze)
+    .filter(m => !LEVELS.slice(0, BUILTIN_COUNT).some(l => l.name === m.name.trim() && signature(l) === signature(m)))
+    .forEach(m => LEVELS.push(m));
 } catch (e){ console.error(e); }
 fillLevelSelect();
 
