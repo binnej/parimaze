@@ -274,6 +274,18 @@
   .msel > .blocklyPath{ stroke:#FFFFFF !important; stroke-width:4px !important; }
   #band{ position:fixed; border:2px dashed #fff; background:rgba(255,255,255,.12); pointer-events:none; z-index:99; }
   .hint{ margin:8px 16px 0; font-size:13px; color:#8FA6BC; }
+  #tabs[hidden], #secretBtn[hidden]{ display:none; }
+  #secretBtn{ position:fixed; right:10px; bottom:8px; z-index:20; background:transparent; border:0; color:#8FA6BC; padding:4px 10px; font-size:20px; }
+  #codeDialog{ background:#1C2B3D; color:#E4EEF6; border:2px solid #27D3F5; border-radius:10px; }
+  #codeInput{ width:8em; padding:6px; margin-right:8px; }
+  #mazeSvg .dock{ fill:#2E9D6B; stroke:#14563A; stroke-width:2; }
+  #mazeSvg .dock-pin{ fill:#F5A524; }
+  #mazeSvg .bolt{ fill:#FFE27A; stroke:#7A4E00; stroke-width:1; stroke-linejoin:round; }
+  .bw #mazeSvg .dock{ fill:#DDDDDD; stroke:#000000; }
+  .bw #mazeSvg .dock-pin, .bw #mazeSvg .bolt{ fill:#000000; stroke:#000000; }
+  textarea#codeView{ display:block; width:100%; border:0; border-top:1px solid #2E4259; resize:vertical; max-height:none; tab-size:4; }
+  textarea#codeView[hidden]{ display:none; }
+  #codeError{ margin:0; padding:8px 18px; background:#40212A; color:#FFA595; }
 </style>
 </head>
 <body>
@@ -281,11 +293,13 @@
 <header>
   <h1>Doolhof</h1>
   <p>Stuur het figuurtje met blokken naar het doel.</p>
-  <nav class="ed-row">
+  <nav class="ed-row" id="tabs" hidden>
     <button id="tabPlay" aria-pressed="true">▶ Spelen</button>
     <button id="tabMaze" class="secondary" aria-pressed="false">✏ Doolhoven</button>
   </nav>
   <div class="level-bar">
+    <label for="chapterSelect">Hoofdstuk</label>
+    <select id="chapterSelect"></select>
     <label for="levelSelect">Level</label>
     <select id="levelSelect"></select>
   </div>
@@ -300,7 +314,7 @@
     <div id="blocklyDiv"></div>
     <p class="hint">Meerdere blokken: Shift+klik, of Shift+slepen over een leeg stuk. Ctrl/⌘ + C kopiëren, V plakken, Delete wissen.</p>
     <div class="controls">
-      <button id="exportBtn" class="secondary" title="Bewaar je programma als bestand">Opslaan als...</button>
+      <button id="exportBtn" class="secondary" title="Download je programma als bestand">Downloaden</button>
       <button id="importBtn" class="secondary" title="Open een eerder bewaard programma">Laden</button>
       <input type="file" id="importInput" accept=".json,application/json" hidden>
     </div>
@@ -312,12 +326,12 @@
       <svg id="mazeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
     <div id="message"></div>
-    <pre id="codeView" hidden></pre>
+    <textarea id="codeView" rows="10" spellcheck="false" autocapitalize="off" aria-label="Programma als tekst" placeholder="step" hidden></textarea>
+    <p id="codeError" role="status" hidden></p>
     <div class="controls">
       <button id="runBtn">▶ Uitvoeren</button>
       <button id="stopBtn" class="secondary" disabled>■ Stop</button>
-      <button id="resetBtn" class="secondary">↺ Opnieuw</button>
-      <button id="codeBtn" class="secondary" aria-pressed="false" title="Toon je blokken als tekst, met inspringing zoals in Python">🐍 Toon als tekst</button>
+      <button id="codeBtn" class="secondary" aria-pressed="false" title="Typ je programma; tekst en blokken blijven gelijk">🐍 Tekstmodus</button>
       <button id="printBtn" class="secondary" aria-pressed="false" title="Toon het doolhof in grijswaarden om af te drukken">🖨 Printversie</button>
       <label class="speed" for="speedSlider">Tempo
         <input type="range" id="speedSlider" min="0" max="100" value="32" step="1" title="Tijd per stap: links snel, rechts traag">
@@ -361,6 +375,14 @@
   <ol id="edList"></ol>
 </section>
 
+<button id="secretBtn" type="button" aria-label="Extra">*</button>
+<dialog id="codeDialog">
+  <form method="dialog">
+    <label>Code <input id="codeInput" type="password" inputmode="numeric" autocomplete="off"></label>
+    <button value="ok">OK</button>
+    <button value="cancel" class="secondary">Annuleren</button>
+  </form>
+</dialog>
 <script>
 // ============================================================
 //  INSTELLING: minimale wachttijd (in seconden) tussen twee uitvoeringen.
@@ -636,7 +658,6 @@ let animTimer = null;
 
 const levelSelect = document.getElementById('levelSelect');
 const runBtn = document.getElementById('runBtn');
-const resetBtn = document.getElementById('resetBtn');
 const stopBtn = document.getElementById('stopBtn');
 const speedSlider = document.getElementById('speedSlider');
 const speedLabel = document.getElementById('speedLabel');
@@ -920,18 +941,14 @@ function buildMazeSvg(){
       svg.appendChild(rect);
 
       if (val === 3){
-        const flag = document.createElementNS(ns,'g');
-        const pole = document.createElementNS(ns,'line');
-        pole.setAttribute('x1', x+TILE/2); pole.setAttribute('y1', y+TILE*0.15);
-        pole.setAttribute('x2', x+TILE/2); pole.setAttribute('y2', y+TILE*0.85);
-        pole.setAttribute('class', 'flag-pole');
-        flag.appendChild(pole);
-        const banner = document.createElementNS(ns,'polygon');
-        const px = x+TILE/2, py = y+TILE*0.15;
-        banner.setAttribute('points', `${px},${py} ${px+TILE*0.32},${py+TILE*0.11} ${px},${py+TILE*0.22}`);
-        banner.setAttribute('class', 'flag-banner');
-        flag.appendChild(banner);
-        svg.appendChild(flag);
+        // oplaadstation: laadplaat met twee contactpunten en een bliksem
+        const dock = document.createElementNS(ns,'g');
+        dock.setAttribute('transform', `translate(${x} ${y}) scale(${TILE/40})`);
+        dock.innerHTML = `<rect class="dock" x="5" y="5" width="30" height="30" rx="7"/>
+          <rect class="dock-pin" x="11" y="7" width="6" height="4" rx="1"/>
+          <rect class="dock-pin" x="23" y="7" width="6" height="4" rx="1"/>
+          <path class="bolt" d="M23 12 L13 23 H19 L17 33 L28 20 H21 Z"/>`;
+        svg.appendChild(dock);
       }
     }
   }
@@ -1049,6 +1066,7 @@ updateSpeed();
 let isRunning = false;
 function setRunning(on){
   isRunning = on;
+  const cv = document.getElementById('codeView'); cv.readOnly = on;
   stopBtn.disabled = !on;
   updateRunBtn();
 }
@@ -1067,13 +1085,14 @@ function renderAction(a){
 // of de leerling op Stop drukt.
 function runCode(){
   if (animTimer) return;
+  if (textError){ showMessage('Verbeter eerst je tekst. ' + textError, 'error'); return; }
   const left = cooldownLeft();
   if (left > 0){
     showMessage(`Wacht nog ${Math.ceil(left / 1000)} seconden voordat je opnieuw uitvoert.`, 'info');
     updateRunBtn();
     return;
   }
-  hideMessage();
+  resetView();   // muis terug naar de start, pootafdrukken en melding wissen
 
   limitOn = false;
   let prog;
@@ -1111,7 +1130,7 @@ function runCode(){
     setRunning(false);
     if (problem === 'stuck') showMessage('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
     else if (problem === 'error') showMessage('Er ging iets mis in je programma.', 'error');
-    else if (reachedGoal){ showMessage('Doel bereikt! 🎉', 'success'); recordGoal(); startDance(); }
+    else if (reachedGoal){ showMessage('Oplaadstation bereikt, de robotmuis laadt op! 🔋', 'success'); recordGoal(); startDance(); }
     else if (crashed) showMessage('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
     else showMessage('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');
   };
@@ -1232,6 +1251,8 @@ window.addEventListener('keydown', e => {
 
 // ---------- Level laden ----------
 function loadLevel(index){
+  fillLevelSelect(index);
+  lastGen = null;
   currentLevel = LEVELS[index];
   const start = findMarker(2);
   const finish = findMarker(3);
@@ -1282,14 +1303,8 @@ function updateBlockCount(){
 }
 
 // ---------- Init ----------
-LEVELS.forEach((lvl, i) => {
-  const opt = document.createElement('option');
-  opt.value = i; opt.textContent = lvl.name;
-  levelSelect.appendChild(opt);
-});
 levelSelect.addEventListener('change', () => loadLevel(Number(levelSelect.value)));
 runBtn.addEventListener('click', runCode);
-resetBtn.addEventListener('click', resetView);
 stopBtn.addEventListener('click', stopCode);
 
 
@@ -1435,18 +1450,18 @@ function programToText(){
 // ---------- Programma als tekst (Python-stijl, Nederlandse woorden) ----------
 // Inspringen (4 spaties) laat zien wat binnen een lus of als-blok hoort, zoals in Python.
 const PY_CALL = {
-  maze_move_forward: 'ga vooruit', maze_turn_left: 'draai links', maze_turn_right: 'draai rechts',
-  maze_path_forward: 'pad vooruit', maze_path_left: 'pad links', maze_path_right: 'pad rechts',
+  maze_move_forward: 'step', maze_turn_left: 'left', maze_turn_right: 'right',
+  maze_path_forward: 'path front', maze_path_left: 'path left', maze_path_right: 'path right',
 };
-const PY_MISSING = '<voorwaarde ontbreekt>';
+const PY_MISSING = '?';
 function pyCond(block){
   if (!block) return PY_MISSING;
-  if (block.type === 'logic_negate') return 'niet ' + pyCond(block.getInputTargetBlock('BOOL'));
+  if (block.type === 'logic_negate') return 'not ' + pyCond(block.getInputTargetBlock('BOOL'));
   return PY_CALL[block.type] || '<onbekend: ' + block.type + '>';
 }
 function pyBody(block, indent){
   const lines = pyChain(block, indent);
-  return lines.length ? lines : ['    '.repeat(indent) + 'doe niets'];
+  return lines;
 }
 function pyChain(block, indent){
   const lines = [];
@@ -1458,27 +1473,30 @@ function pyBlock(b, indent){
   switch (b.type){
     case 'maze_move_forward': case 'maze_turn_left': case 'maze_turn_right':
       return [pad + PY_CALL[b.type]];
-    case 'maze_mem_set': case 'maze_mem_add': case 'maze_mem_sub': return [pad + memLine(b)];
+    case 'maze_mem_set': case 'maze_mem_add': case 'maze_mem_sub': {
+      const v = 'geheugen' + b.getFieldValue('VAR');
+      return [pad + v + (b.type === 'maze_mem_set' ? ' = ' + valueText(b.getInputTargetBlock('VALUE')) : b.type === 'maze_mem_add' ? ' += 1' : ' -= 1')];
+    }
     case 'maze_repeat_times':
-      return [pad + 'herhaal ' + valueText(b.getInputTargetBlock('TIMES')) + ' keer:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
+      return [pad + 'repeat ' + valueText(b.getInputTargetBlock('TIMES')) + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until_goal':
-      return [pad + 'herhaal tot doel bereikt:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
+      return [pad + 'while not charging:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     case 'maze_repeat_until': {
       const cond = b.getInputTargetBlock('COND');
       // "tot niet X" leest beter als "zolang X"
       const head = cond && cond.type === 'logic_negate'
-        ? 'herhaal zolang ' + pyCond(cond.getInputTargetBlock('BOOL'))
-        : 'herhaal tot ' + pyCond(cond);
+        ? 'while ' + pyCond(cond.getInputTargetBlock('BOOL'))
+        : 'while not ' + pyCond(cond);
       return [pad + head + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     }
     case 'controls_if': {
       const lines = [];
       for (let i = 0; b.getInput('IF' + i); i++){
-        lines.push(pad + (i === 0 ? 'als ' : 'anders als ') + pyCond(b.getInputTargetBlock('IF' + i)) + ':');
+        lines.push(pad + (i === 0 ? 'if ' : 'elif ') + pyCond(b.getInputTargetBlock('IF' + i)) + ':');
         lines.push(...pyBody(b.getInputTargetBlock('DO' + i), indent + 1));
       }
       if (b.getInput('ELSE')){
-        lines.push(pad + 'anders:');
+        lines.push(pad + 'else:');
         lines.push(...pyBody(b.getInputTargetBlock('ELSE'), indent + 1));
       }
       return lines;
@@ -1489,18 +1507,127 @@ function pyBlock(b, indent){
 function programToPython(){
   const lines = [];
   workspace.getTopBlocks(true).forEach(top => lines.push(...pyChain(top, 0)));
-  return lines.length ? lines.join('\n') : '# (nog geen blokken)';
+  return lines.join('\n');
 }
 const codeBtn = document.getElementById('codeBtn');
 const codeView = document.getElementById('codeView');
+// ---------- Tekstmodus: tekst → blokken ----------
+function parseProgram(text){
+  const lines = [];
+  text.split('\n').forEach((raw, i) => {
+    const s = raw.replace(/#.*/, '').replace(/\t/g, '    ').trimEnd();
+    if (s) lines.push({ nr: i + 1, indent: s.length - s.trimStart().length, s: s.trim() });
+  });
+  let pos = 0;
+  const fail = (l, msg) => { throw new Error(`Regel ${l.nr}: ${msg}`); };
+  const number = n => ({ shadow: { type: 'math_number', fields: { NUM: Number(n) } } });
+  const value = v => /^\d+$/.test(v) ? number(v) : { block: { type: 'maze_mem_get', fields: { VAR: v.slice(8) } } };
+  function cond(str, l){
+    if (str.startsWith('not ')) return { type: 'logic_negate', inputs: { BOOL: { block: cond(str.slice(4).trim(), l) } } };
+    const m = str.match(/^path +(front|left|right)$/);
+    if (!m) fail(l, `"${str}" ken ik niet. Gebruik path front, path left of path right.`);
+    return { type: { front: 'maze_path_forward', left: 'maze_path_left', right: 'maze_path_right' }[m[1]] };
+  }
+  function chain(list){
+    for (let i = list.length - 2; i >= 0; i--) list[i].next = { block: list[i + 1] };
+    return list[0];
+  }
+  function body(parent){
+    const first = lines[pos];
+    if (!first || first.indent <= parent) return {};
+    return { block: chain(statements(first.indent)) };
+  }
+  function statements(indent){
+    const list = [];
+    while (pos < lines.length && lines[pos].indent >= indent){
+      const l = lines[pos];
+      if (l.indent > indent) fail(l, 'deze regel springt te ver in.');
+      pos++;
+      let m;
+      const simple = { step: 'maze_move_forward', left: 'maze_turn_left', right: 'maze_turn_right' }[l.s];
+      if (simple) list.push({ type: simple });
+      else if ((m = l.s.match(/^(geheugen([1-9]\d*)) *(=|\+=|-=) *(\d+|geheugen[1-9]\d*)$/))){
+        if (m[3] === '=') list.push({ type: 'maze_mem_set', fields: { VAR: m[2] }, inputs: { VALUE: value(m[4]) } });
+        else if (m[4] === '1') list.push({ type: m[3] === '+=' ? 'maze_mem_add' : 'maze_mem_sub', fields: { VAR: m[2] } });
+        else fail(l, 'je kunt alleen met 1 verhogen of verlagen.');
+      } else if (/^(while|if|repeat|elif|else)\b/.test(l.s)){
+        if (!l.s.endsWith(':')) fail(l, 'er ontbreekt een dubbelpunt (:).');
+        const head = l.s.slice(0, -1).trim();
+        if (head === 'while not charging') list.push({ type: 'maze_repeat_until_goal', inputs: { DO: body(indent) } });
+        else if ((m = head.match(/^while +(.+)$/))){
+          const c = m[1].startsWith('not ') ? cond(m[1].slice(4).trim(), l) : { type: 'logic_negate', inputs: { BOOL: { block: cond(m[1], l) } } };
+          list.push({ type: 'maze_repeat_until', inputs: { COND: { block: c }, DO: body(indent) } });
+        } else if ((m = head.match(/^repeat +(\d+|geheugen[1-9]\d*)$/))) list.push({ type: 'maze_repeat_times', inputs: { TIMES: value(m[1]), DO: body(indent) } });
+        else if ((m = head.match(/^if +(.+)$/))){
+          const inputs = { IF0: { block: cond(m[1], l) }, DO0: body(indent) };
+          const extra = {};
+          let n = 0, next;
+          while ((next = lines[pos]) && next.indent === indent){
+            const e = next.s.match(/^(?:elif|else +if) +(.+):$/);
+            if (!e) break;
+            pos++; n++;
+            inputs['IF' + n] = { block: cond(e[1].trim(), next) };
+            inputs['DO' + n] = body(indent);
+          }
+          if (next && next.indent === indent && /^else *:$/.test(next.s)){ pos++; extra.hasElse = true; inputs.ELSE = body(indent); }
+          if (n) extra.elseIfCount = n;
+          list.push({ type: 'controls_if', extraState: extra, inputs });
+        } else fail(l, `"${l.s}" begrijp ik niet.`);
+      } else fail(l, `"${l.s}" ken ik niet.`);
+    }
+    return list;
+  }
+  if (!lines.length) return {};
+  const top = chain(statements(lines[0].indent));
+  if (pos < lines.length) fail(lines[pos], 'de inspringing klopt niet.');
+  return { blocks: { languageVersion: 0, blocks: [{ ...top, x: 30, y: 30 }] } };
+}
+
+let lastGen = null, textError = '';
+const codeError = document.getElementById('codeError');
+function setTextError(msg){ textError = msg; codeError.textContent = msg; codeError.hidden = !msg; }
+// Blokken → tekst. Enkel als de blokken echt veranderden, zodat je eigen typwerk blijft staan.
 function updateCodeView(){
   if (codeView.hidden || !workspace) return;
-  codeView.textContent = programToPython();
+  const gen = programToPython();
+  if (gen === lastGen) return;
+  lastGen = codeView.value = gen;
+  setTextError('');
 }
+// Tekst → blokken. Bij een fout blijven de vorige blokken staan.
+function applyText(){
+  const S = Blockly.serialization.workspaces;
+  let before;
+  try {
+    const state = parseProgram(codeView.value);
+    before = S.save(workspace);
+    S.load(state, workspace);
+    const allowed = allowedBlocks(currentLevel), max = currentLevel.maxBlocks;
+    if (!workspace.getAllBlocks(false).every(b => blockAllowed(b, allowed))) throw new Error('Je gebruikt iets dat in dit level nog niet mag.');
+    if (max && countBlocks() > max) throw new Error(`Te veel blokken: ${countBlocks()} van maximaal ${max}.`);
+    setTextError('');
+  } catch (e){
+    if (before) S.load(before, workspace);
+    setTextError(e.message);
+  }
+  lastGen = programToPython();
+}
+codeView.addEventListener('input', applyText);
+codeView.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (codeView.readOnly || (e.key !== 'Enter' && !(e.key === 'Tab' && !e.shiftKey))) return;
+  e.preventDefault();
+  const line = codeView.value.slice(0, codeView.selectionStart).split('\n').pop();
+  const extra = e.key === 'Tab' ? '    ' : '\n' + line.match(/^ */)[0] + (line.trimEnd().endsWith(':') ? '    ' : '');
+  codeView.setRangeText(extra, codeView.selectionStart, codeView.selectionEnd, 'end');
+  applyText();
+});
 codeBtn.addEventListener('click', () => {
   codeView.hidden = !codeView.hidden;
   codeBtn.setAttribute('aria-pressed', !codeView.hidden);
-  codeBtn.textContent = codeView.hidden ? '🐍 Toon als tekst' : '🐍 Verberg tekst';
+  codeBtn.textContent = codeView.hidden ? '🐍 Tekstmodus' : '🐍 Verberg tekst';
+  lastGen = null;
+  setTextError('');
   updateCodeView();
 });
 
@@ -1524,6 +1651,7 @@ async function saveAs(blob, naam){
 }
 
 exportBtn.addEventListener('click', () => {
+  if (textError){ showMessage('Verbeter eerst je tekst. ' + textError, 'error'); return; }
   if (animTimer){
     showMessage('Wacht tot het programma klaar is met uitvoeren.', 'info');
     return;
@@ -1581,7 +1709,7 @@ exportBtn.addEventListener('click', () => {
   saveAs(blob, `doolhof-level-${levelNr + 1}.json`).then(naam => {
     if (!naam) return;
     resetView();
-    showMessage('Programma opgeslagen als ' + naam + '.', 'info');
+    showMessage('Programma gedownload als ' + naam + '.', 'info');
   });
 });
 
@@ -1631,7 +1759,6 @@ importInput.addEventListener('change', () => {
     try { lvl = findProgramLevel(level, doolhof, outer); }
     catch (e){ showMessage('Het doolhof in dit bestand is ongeldig.', 'error'); return; }
     if (lvl !== Number(levelSelect.value)){
-      levelSelect.value = lvl;
       loadLevel(lvl);
     }
     try {
@@ -1816,20 +1943,30 @@ function checkMaze(m){
   return out;
 }
 
-function fillLevelSelect(){
-  const keep = Number(levelSelect.value) || 0;
-  levelSelect.replaceChildren(...LEVELS.map((l, i) => new Option(l.name, i)));
-  levelSelect.value = keep < LEVELS.length ? keep : 0;
+// Hoofdstukken: first = index (vanaf 0) in LEVELS van het eerste level.
+// Eigen doolhoven komen automatisch in het laatste hoofdstuk.
+const CHAPTERS = [
+  { name: 'Hoofdstuk 1 — De eerste stappen', first: 0 },
+  { name: 'Hoofdstuk 2 — Lussen', first: 2 },
+  { name: 'Hoofdstuk 3 — Keuzes maken', first: 6 },
+  { name: 'Hoofdstuk 4 — Uitdagingen', first: 9 },
+  { name: 'Eigen doolhoven', first: BUILTIN_COUNT },
+];
+const chapterSelect = document.getElementById('chapterSelect');
+const chapterOf = i => CHAPTERS.findLastIndex(ch => i >= ch.first);
+function fillLevelSelect(index = Number(levelSelect.value) || 0){
+  if (index >= LEVELS.length) index = 0;
+  const current = chapterOf(index);
+  chapterSelect.replaceChildren(...CHAPTERS.map((ch, c) => new Option(ch.name, c))
+    .filter((o, c) => CHAPTERS[c].first < LEVELS.length));
+  chapterSelect.value = current;
+  const end = CHAPTERS[current + 1]?.first ?? LEVELS.length;
+  levelSelect.replaceChildren();
+  for (let i = CHAPTERS[current].first; i < end; i++) levelSelect.add(new Option(LEVELS[i].name, i));
+  levelSelect.value = index;
 }
-function storeCustom(){
-  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(LEVELS.slice(BUILTIN_COUNT))); } catch (e){}
-}
-function addMaze(m){
-  let i = LEVELS.findIndex(l => l.name === m.name && signature(l) === signature(m));
-  if (i < 0){ i = LEVELS.push(m) - 1; storeCustom(); fillLevelSelect(); }
-  return i;
-}
-function selectLevel(i){ levelSelect.value = i; loadLevel(i); }
+chapterSelect.addEventListener('change', () => selectLevel(CHAPTERS[Number(chapterSelect.value)].first));
+function selectLevel(i){ loadLevel(i); }
 
 function findProgramLevel(level, d, outer){
   const current = Number(levelSelect.value);
@@ -1884,7 +2021,7 @@ function edRender(){
     const d = document.createElement('div');
     d.dataset.r = r; d.dataset.c = c;
     d.style.background = ['#31485F','#E3EBF1','#27D3F5','#F5A524'][v];
-    d.textContent = v === 2 ? 'S' : v === 3 ? 'F' : '';
+    d.textContent = v === 2 ? 'S' : v === 3 ? '⚡' : '';
     return d;
   })));
 }
@@ -1938,6 +2075,8 @@ Object.keys(TOOLBOX_BLOCKS).forEach(k => {
   l.append(box, ' ' + k); $('edBlocks').append(l);
 });
 function showTab(maze){
+  $('tabs').hidden = !maze;   // tabs enkel zichtbaar in de editor
+  $('secretBtn').hidden = maze;
   if (maze && isRunning) stopCode();
   $('editor').hidden = !maze;
   document.querySelector('main').hidden = maze;
@@ -1951,6 +2090,14 @@ function showTab(maze){
 }
 $('tabPlay').addEventListener('click', () => showTab(false));
 $('tabMaze').addEventListener('click', () => showTab(true));
+$('secretBtn').addEventListener('click', () => {
+  $('codeInput').value = '';
+  $('codeDialog').returnValue = '';
+  $('codeDialog').showModal();
+});
+$('codeDialog').addEventListener('close', () => {
+  if ($('codeDialog').returnValue === 'ok' && $('codeInput').value === '666') showTab(true);
+});
 edResize();
 $('edAdd').addEventListener('click', () => {
   try {

@@ -21,6 +21,8 @@ BLOCK_KEY = {
     'maze_repeat_until_goal': 'herhaal', 'maze_repeat_until': 'herhaalTot',
     'maze_path_forward': 'padVooruit', 'maze_path_left': 'padLinks', 'maze_path_right': 'padRechts',
     'logic_negate': 'niet',
+    'maze_repeat_times': 'herhaalKeer', 'maze_mem_set': 'geheugenZet', 'maze_mem_add': 'geheugenPlus',
+    'maze_mem_sub': 'geheugenMin', 'maze_mem_get': 'geheugen',
 }
 
 
@@ -73,6 +75,13 @@ def simuleer(grid, start_dir, werkblad):
         if t == 'logic_negate': return not cond((b.get('inputs') or {}).get('BOOL'))
         return False
 
+    mem = {}                            # de geheugens, allemaal 0 bij de start
+    def getal(inp):                     # een ingeschoven geheugenblok gaat voor op het getal eronder
+        b = (inp or {}).get('block') or (inp or {}).get('shadow')
+        if not b: return 0
+        if b['type'] == 'maze_mem_get': return mem.get(str(b['fields']['VAR']), 0)
+        return float((b.get('fields') or {}).get('NUM', 0))
+
     def run(b):
         t, i = b['type'], b.get('inputs', {})
         if t == 'maze_move_forward':
@@ -86,6 +95,17 @@ def simuleer(grid, start_dir, werkblad):
             if grid[nr][nc] == 3: st['goal'] = True
         elif t == 'maze_turn_left': tick(); st['d'] = (st['d'] + 3) % 4
         elif t == 'maze_turn_right': tick(); st['d'] = (st['d'] + 1) % 4
+        elif t == 'maze_mem_set': mem[str(b['fields']['VAR'])] = getal(i.get('VALUE'))
+        elif t in ('maze_mem_add', 'maze_mem_sub'):
+            k = str(b['fields']['VAR'])
+            mem[k] = mem.get(k, 0) + (1 if t == 'maze_mem_add' else -1)
+        elif t == 'maze_repeat_times':
+            n = int(getal(i.get('TIMES')) // 1)     # aantal ligt vast bij het begin van de lus
+            while n > 0:
+                loop_check()
+                if st['goal']: raise Stop()
+                stmt(i.get('DO'))
+                n -= 1
         elif t == 'maze_repeat_until_goal':
             while True:
                 loop_check()
