@@ -2,7 +2,7 @@
 
 Leerlingen programmeren een robotmuis door een doolhof naar haar oplaadstation. Ze bouwen hun programma met blokken, typen het als tekst, of wisselen tussen beide.
 
-**▶ Probeer het: https://GEBRUIKERSNAAM.github.io/REPOSITORY/**
+**▶ Probeer het: https://binnej.github.io/parimaze/**
 
 Niets te installeren en geen account nodig. Een browser met internet volstaat.
 
@@ -14,6 +14,12 @@ Niets te installeren en geen account nodig. Een browser met internet volstaat.
 - **Fouten leren opsporen:** uitvoeren, kijken waar de muis loopt, aanpassen.
 - **Differentiëren:** van een rechte gang tot grote labyrinten.
 - **Opvolgen:** leerlingen leveren een bestand in met hun programma, tijden en aantal pogingen.
+
+## Waarvoor is het ... beter? (graad 1 secundair)
+
+- **Dwingt tot nadenken:** Een programma maken, zien dat het niet werkt, zonder nadenken een paar blokjes aanpassen en terug proberen? Dat lukt niet met parimaze. Je kan maar om de 25 seconden op de play knop drukken.
+- **Meer oefeningen:** Er is een doolhofmode, maar ook een kruimeltjesmode waar leerlingen zelf een pad moeten uitstippelen om alle kruimeltjes met zo weinig mogelijk blokjes te bereiken. Hier kunnen ze echt beginnen met algoritmisch denken.
+- **Gemaakt met verbeteren in het achterhoofd:** Jij als leerkracht hebt niet veel tijd. Laat het programma alle inzendingen van leerlingen controleren!
 
 ## In vijf minuten uitproberen
 
