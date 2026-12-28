@@ -17,7 +17,7 @@ Niets te installeren en geen account nodig. Een browser met internet volstaat.
 
 ## Waarvoor is het ... beter? (graad 1 secundair)
 
-- **Dwingt tot nadenken:** Een programma maken, zien dat het niet werkt, zonder nadenken een paar blokjes aanpassen en terug proberen? Dat lukt niet met parimaze. Je kan maar om de 25 seconden op de play knop drukken.
+- **Dwingt tot nadenken:** Een programma maken, zien dat het niet werkt, zonder nadenken een paar blokjes aanpassen en terug proberen? Dat lukt niet met parimaze. Je kan maar om de 30 seconden op de play knop drukken.
 - **Meer oefeningen:** Er is een doolhofmode, maar ook een kruimeltjesmode waar leerlingen zelf een pad moeten uitstippelen om alle kruimeltjes met zo weinig mogelijk blokjes te bereiken. Hier kunnen ze echt beginnen met algoritmisch denken.
 - **Gemaakt met verbeteren in het achterhoofd:** Jij als leerkracht hebt niet veel tijd. Laat het programma alle inzendingen van leerlingen controleren!
 
