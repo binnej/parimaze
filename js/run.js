@@ -27,13 +27,14 @@ function simulate(){
     let n = 0;
     while (!prog.next().done) if (++n > MAX_ACTIONS) throw new MazeLimit();
   } catch (e){
-    if (e instanceof MazeStop) return 'ok';
+    if (e instanceof MazeStop) return 'ok';   // gebotst, dus niet opgelost
     if (e instanceof MazeLimit) return 'limit';
     console.error(e);
     return 'error';
   } finally {
     limitOn = false;
   }
+  reachedGoal = isSolved();
   return 'ok';
 }
 
@@ -176,7 +177,7 @@ function runCode(){
     setRunning(false);
     if (problem === 'stuck') showMessage('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
     else if (problem === 'error') showMessage('Er ging iets mis in je programma.', 'error');
-    else if (reachedGoal){ showMessage('De robotmuis hangt aan de oplader! 🔋', 'success'); recordGoal(); startDance(); playSound('charge'); }
+    else if ((reachedGoal = isSolved())){ showMessage('De robotmuis hangt aan de oplader! 🔋', 'success'); recordGoal(); startDance(); playSound('charge'); }
     else if (!crashed && crumbsLeft.size) showMessage(`Er liggen nog ${crumbsLeft.size} kruimeltje(s). Pik ze allemaal op en eindig bij de oplader.`, 'info');
     else if (crashed) showMessage('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
     else showMessage('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');

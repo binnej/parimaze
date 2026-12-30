@@ -260,7 +260,6 @@ function moveForward(){
   simState.row = nr; simState.col = nc;
   actions.push({ type:'move', row:nr, col:nc, dir:simState.dir });
   crumbsLeft.delete(nr + ',' + nc);
-  if (currentLevel.grid[nr][nc] === 3 && !crumbsLeft.size) reachedGoal = true;
 }
 function turnLeft(){
   steps++; idle = 0;
@@ -278,12 +277,13 @@ function pathForward(){ const d = DELTAS[simState.dir]; return isOpen(simState.r
 function pathLeft(){ const dir=(simState.dir+3)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function pathRight(){ const dir=(simState.dir+1)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function onCharger(){ return currentLevel.grid[simState.row][simState.col] === 3; }
+// Opgelost: niet gebotst, alle kruimeltjes op en de muis staat op een oplader.
+// Pas controleren als het programma klaar is, onderweg over de oplader rijden mag.
+function isSolved(){ return !crashed && !crumbsLeft.size && onCharger(); }
 // Bewaakt de lussen: veel controles zonder dat er iets beweegt zouden de pagina laten vastlopen.
-// Is het doel bereikt, dan stopt het programma.
 function loopCheck(){
   idle++;
   if (idle > MAX_LOOP_CHECKS) throw new MazeLimit();
-  if (reachedGoal) throw new MazeStop();
 }
 
 // ---------- Tekenen ----------

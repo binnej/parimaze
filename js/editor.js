@@ -43,7 +43,10 @@ function checkMaze(m){
 // Hoofdstukken: first = index (vanaf 0) in LEVELS van het eerste level.
 // Eigen doolhoven komen automatisch in het laatste hoofdstuk.
 const CHAPTERS = [
-  { name: 'Hoofdstuk 1: Eerste stappen', first: 0 },   // pas de titel hier aan
+  { name: 'Hoofdstuk 1: Ga vooruit, draai links, draai rechts', first: 0 },
+  { name: 'Hoofdstuk 2: Herhaal ... keer', first: 5 },
+  { name: 'Hoofdstuk 3: Als ... doe ... anders, herhaal zolang', first: 10 },
+  { name: 'Hoofdstuk 4: Gouden algoritme', first: 13 },
   { name: 'Eigen doolhoven', first: BUILTIN_COUNT },
 ];
 const chapterSelect = document.getElementById('chapterSelect');
