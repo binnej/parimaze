@@ -20,7 +20,7 @@ function checkMaze(m){
   if (h < 3 || w < 3 || h > 40 || w > 40) fail('Het rooster moet 3 tot 40 vakjes breed en hoog zijn.');
   if (grid.some(r => r.length !== w || r.some(v => ![0,1,2,3,4].includes(v)))) fail('Alle rijen moeten even lang zijn en alleen 0 tot 4 bevatten.');
   const flat = grid.flat();
-  if (flat.filter(v => v === 2).length !== 1 || flat.filter(v => v === 3).length !== 1) fail('Er moet precies één start en één doel zijn.');
+  if (flat.filter(v => v === 2).length !== 1 || !flat.includes(3)) fail('Er moet precies één start en minstens één oplader zijn.');
   const todo = [flat.indexOf(2)], seen = new Set(todo);
   while (todo.length){
     const p = todo.pop(), c = p % w;
@@ -28,7 +28,7 @@ function checkMaze(m){
       if (flat[n] && !seen.has(n)){ seen.add(n); todo.push(n); }
     });
   }
-  if (!seen.has(flat.indexOf(3))) fail('Het doel is niet bereikbaar vanaf de start.');
+  if (flat.some((v, i) => v === 3 && !seen.has(i))) fail('Niet elke oplader is bereikbaar vanaf de start.');
   if (flat.some((v, i) => v === 4 && !seen.has(i))) fail('Niet elk kruimeltje is bereikbaar vanaf de start.');
   const uitleg = String(m.uitleg || '').trim().slice(0, 1000);
   const out = { name: String(m.name || 'Eigen doolhof').slice(0, 80), grid, ...(uitleg && { uitleg }),
@@ -36,14 +36,14 @@ function checkMaze(m){
   if (Number.isInteger(m.maxBlocks) && m.maxBlocks > 0) out.maxBlocks = m.maxBlocks;
   if (Number.isInteger(m.maxVars) && m.maxVars >= 0 && m.maxVars <= 10) out.maxVars = m.maxVars;
   if (Number.isInteger(m.wacht) && m.wacht >= 0 && m.wacht <= 600) out.wacht = m.wacht;
-  if (Array.isArray(m.blocks) && m.blocks.length) out.blocks = m.blocks.filter(k => k in TOOLBOX_BLOCKS);
+  if (Array.isArray(m.blocks) && m.blocks.length) out.blocks = [...new Set(m.blocks.map(k => k === 'herhaalTot' ? 'herhaal' : k))].filter(k => k in TOOLBOX_BLOCKS);
   return out;
 }
 
 // Hoofdstukken: first = index (vanaf 0) in LEVELS van het eerste level.
 // Eigen doolhoven komen automatisch in het laatste hoofdstuk.
 const CHAPTERS = [
-  { name: 'Hoofdstuk 1', first: 0 },
+  { name: 'Hoofdstuk 1: Eerste stappen', first: 0 },   // pas de titel hier aan
   { name: 'Eigen doolhoven', first: BUILTIN_COUNT },
 ];
 const chapterSelect = document.getElementById('chapterSelect');
@@ -181,7 +181,7 @@ function edPaint(e){
   if (!d || d.parentElement !== $('edGrid')) return;
   const v = edValue, r = Number(d.dataset.r), c = Number(d.dataset.c);
   if (edCells[r][c] === v) return;
-  if (v === 2 || v === 3) edCells = edCells.map(row => row.map(x => x === v ? 1 : x));   // maar één start en doel
+  if (v === 2) edCells = edCells.map(row => row.map(x => x === v ? 1 : x));   // maar één start
   edCells[r][c] = v;
   edDirty = true;
   edRender();

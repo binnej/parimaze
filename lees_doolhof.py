@@ -18,7 +18,7 @@ MAX_ACTIONS, MAX_LOOP_CHECKS = 3000, 5000     # moeten gelijk zijn aan maze.html
 # Welke sleutel in 'blocks' (maze.html, LEVELS) hoort bij welk Blockly-bloktype
 BLOCK_KEY = {
     'maze_move_forward': 'vooruit', 'maze_turn_left': 'links', 'maze_turn_right': 'rechts',
-    'maze_repeat_until_goal': 'herhaal', 'maze_repeat_until': 'herhaalTot',
+    'maze_repeat_while': 'herhaal', 'maze_on_charger': 'oplader', 'maze_repeat_until_goal': 'herhaal', 'maze_repeat_until': 'herhaalTot',
     'maze_path_forward': 'padVooruit', 'maze_path_left': 'padLinks', 'maze_path_right': 'padRechts',
     'logic_negate': 'niet',
     'maze_repeat_times': 'herhaalKeer', 'maze_mem_set': 'geheugenZet', 'maze_mem_add': 'geheugenPlus',
@@ -70,6 +70,7 @@ def simuleer(grid, start_dir, werkblad):
         b = (inp or {}).get('block')
         if not b: return False
         t = b['type']
+        if t == 'maze_on_charger': return grid[st['r']][st['c']] == 3
         if t == 'maze_path_forward': return sense(0)
         if t == 'maze_path_left': return sense(3)
         if t == 'maze_path_right': return sense(1)
@@ -108,6 +109,12 @@ def simuleer(grid, start_dir, werkblad):
                 if st['goal']: raise Stop()
                 stmt(i.get('DO'))
                 n -= 1
+        elif t == 'maze_repeat_while':
+            while True:
+                loop_check()
+                if st['goal']: raise Stop()
+                if not cond(i.get('COND')): break
+                stmt(i.get('DO'))
         elif t == 'maze_repeat_until_goal':
             while True:
                 loop_check()

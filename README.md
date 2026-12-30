@@ -47,6 +47,9 @@ Elk level bepaalt welke blokken beschikbaar zijn en vaak ook hoeveel je er mag g
 ### Uitleg bij een level
 Een level kan openen met een venstertje met instructies. Met **ℹ Uitleg** kan de leerling het opnieuw lezen. Voor eigen doolhoven vul je in de editor **Uitleg bij de start** in; voor standaardlevels het veld `uitleg` bij `LEVELS`.
 
+### Opladers
+Een level kan meerdere opladers hebben. Het doel is bereikt op eender welke, zodra alle kruimeltjes op zijn.
+
 ### Kruimeltjes
 In sommige doolhoven liggen kruimeltjes. De muis pikt ze op door eroverheen te rijden, in een volgorde naar keuze. Pas als alles op is, telt de oplader (een USB-C-stekker) als einddoel. In de editor kies je bij **Teken** voor **Kruimeltje**. Teken je een open vlak, dan moeten leerlingen zelf een route bedenken.
 
@@ -79,11 +82,12 @@ while not charging:
 | Opdracht | Betekenis |
 |---|---|
 | `step`, `left`, `right` | stap vooruit, draai links, draai rechts |
-| `while not charging:` | herhaal tot het oplaadstation bereikt is |
+| `while not charging:` | herhaal zolang de muis niet op een oplader staat |
 | `repeat 3:` | herhaal 3 keer |
-| `if path front:` | ook `left`, `right` en `not` |
+| `if path front:` | ook `left`, `right`, `charging` en `not` |
 | `elif …:`, `else:` | anders als, anders |
 | `while path front:` | herhaal zolang er vooraan een pad is |
+| `if charging:` | staat de muis op een oplader? |
 | `geheugen1 = 3`, `+= 1`, `-= 1` | een geheugen instellen, verhogen, verlagen |
 
 Inspringen (Tab of 4 spaties) bepaalt wat binnen een lus of als-blok hoort. Dit is **geen echte Python**: de opdrachten hebben geen haakjes. Vermeld dat als je later naar Python overstapt.

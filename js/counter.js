@@ -6,7 +6,7 @@
 const RUN_KEY = 'doolhof-teller-v1';
 const SESSION_ID = Math.random().toString(36).slice(2);
 let memState = null;     // reserve als localStorage niet beschikbaar is
-let monoEnd = null;      // einde van de laatste uitvoering op de klok van deze pagina (negeert het verzetten van de systeemklok)
+const monoEnd = {};      // per level: einde van de laatste uitvoering op de klok van deze pagina (negeert het verzetten van de systeemklok)
 let waitTimer = null;
 
 function writeRunState(s){
@@ -17,7 +17,7 @@ function writeRunState(s){
   catch (e){}
 }
 function readRunState(){
-  const fresh = () => ({ per: {}, laatste: {}, eerste: {}, begin: {}, doel: {}, start: null, einde: null, bezig: null, geknoeid: false });
+  const fresh = () => ({ per: {}, laatste: {}, eerste: {}, begin: {}, doel: {}, klaar: {}, start: null, einde: null, bezig: null, geknoeid: false });
   let raw = null;
   try { raw = localStorage.getItem(RUN_KEY); }
   catch (e){ return memState || fresh(); }
@@ -32,6 +32,7 @@ function readRunState(){
     s.eerste = s.eerste || {};
     s.begin = s.begin || {};
     s.doel = s.doel || {};
+    s.klaar = s.klaar || {};
   } catch (e){
     s = fresh();
     s.geknoeid = true;
@@ -42,7 +43,7 @@ function readRunState(){
   // Pagina is tijdens een uitvoering ververst of gesloten: dat telt als einde van de uitvoering.
   if (s.bezig && s.bezig !== SESSION_ID){
     s.bezig = null;
-    s.einde = Date.now();
+    s.klaar[s.bezigLevel] = Date.now();
     writeRunState(s);
   }
   return s;
@@ -85,6 +86,7 @@ function recordRunStart(){
   s.laatste[lvl] = programHash();
   if (!s.eerste[lvl]) s.eerste[lvl] = Date.now();
   s.bezig = SESSION_ID;
+  s.bezigLevel = lvl;
   writeRunState(s);
   updateRunCount();
 }
@@ -92,8 +94,8 @@ function recordRunEnd(){
   const s = readRunState();
   if (s.bezig !== SESSION_ID) return;
   s.bezig = null;
-  s.einde = Date.now();
-  monoEnd = performance.now();
+  s.klaar[s.bezigLevel] = Date.now();   // de wachttijd geldt enkel voor dit level
+  monoEnd[s.bezigLevel] = performance.now();
   writeRunState(s);
 }
 
@@ -103,9 +105,11 @@ function cooldownLeft(){
   const s = readRunState();
   if (s.bezig) return cd;          // er loopt al een uitvoering (bijvoorbeeld in een ander tabblad)
   if (isRepeatRun(s)) return 0;    // ongewijzigd programma: geen wachttijd
-  if (s.einde === null) return 0;
-  let left = Math.min(s.einde + cd - Date.now(), cd);   // systeemklok teruggezet? Dan geen kortere wachttijd
-  if (monoEnd !== null) left = Math.max(left, monoEnd + cd - performance.now());   // klok vooruit gezet? Telt niet
+  const lvl = levelKey();
+  const einde = Math.max(s.klaar[lvl] || 0, s.einde || 0);   // s.einde: enkel na knoeien, geldt overal
+  if (!einde) return 0;
+  let left = Math.min(einde + cd - Date.now(), cd);   // systeemklok teruggezet? Dan geen kortere wachttijd
+  if (monoEnd[lvl] !== undefined) left = Math.max(left, monoEnd[lvl] + cd - performance.now());   // klok vooruit gezet? Telt niet
   return Math.max(0, left);
 }
 

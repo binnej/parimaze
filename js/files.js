@@ -74,6 +74,7 @@ const CONDITION_TEXT = {
   maze_path_forward: 'pad recht vooruit?',
   maze_path_left: 'pad naar links?',
   maze_path_right: 'pad naar rechts?',
+  maze_on_charger: 'oplader?',
 };
 const memName = b => 'geheugen' + b.getFieldValue('VAR');
 function valueText(b){
@@ -103,10 +104,8 @@ function blockLines(b, indent){
     case 'maze_mem_set': case 'maze_mem_add': case 'maze_mem_sub': return [pad + memLine(b)];
     case 'maze_repeat_times':
       return [pad + 'herhaal ' + valueText(b.getInputTargetBlock('TIMES')) + ' keer:', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
-    case 'maze_repeat_until_goal':
-      return [pad + 'herhaal tot doel bereikt:', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
-    case 'maze_repeat_until':
-      return [pad + 'herhaal tot ' + conditionText(b.getInputTargetBlock('COND')) + ':', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
+    case 'maze_repeat_while':
+      return [pad + 'herhaal zolang ' + conditionText(b.getInputTargetBlock('COND')) + ':', ...chainLines(b.getInputTargetBlock('DO'), indent + 1)];
     case 'controls_if': {
       const lines = [];
       for (let i = 0; b.getInput('IF' + i); i++){

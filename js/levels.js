@@ -9,16 +9,17 @@ const waitSeconds = () => currentLevel?.wacht ?? MIN_SECONDS_BETWEEN_RUNS;
 
 // ============================================================
 //  PAS HIER JE EIGEN DOOLHOVEN AAN
-//  0 = muur | 1 = pad | 2 = start | 3 = finish
+//  0 = muur | 1 = pad | 2 = start | 3 = oplader (meerdere mag) | 4 = kruimeltje
 //
 //  blocks (optioneel): welke blokken de leerling in dit level mag gebruiken.
 //  Laat je 'blocks' weg, dan zijn alle blokken beschikbaar.
 //    Beweging: 'vooruit', 'links', 'rechts'
-//    Lussen:   'herhaal' (herhaal tot doel bereikt), 'herhaalTot' (herhaal tot een voorwaarde waar is)
+//    Lussen:   'herhaal' (herhaal zolang een voorwaarde waar is)
 //    Logica:   'als'            (als ... doe)
 //              'alsAnders'      (als ... doe ... anders)
 //              'alsAndersAls'   (als-blok met vrij uitbreidbare anders-als/anders-delen)
 //              'padVooruit', 'padLinks', 'padRechts'   (voorwaarden)
+//              'oplader'        (voorwaarde: de muis staat op een oplader)
 //              'niet'           (draait een voorwaarde om)
 // ============================================================
 const LEVELS = [

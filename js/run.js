@@ -15,8 +15,8 @@ function makeProgram(){
   actions = [];
   crumbsLeft = new Set(currentLevel.grid.flatMap((row, r) => row.map((v, c) => v === 4 ? r + ',' + c : null)).filter(Boolean));
   steps = 0; idle = 0; reachedGoal = false; crashed = false;
-  const fn = new GeneratorFunction('moveForward','turnLeft','turnRight','pathForward','pathLeft','pathRight','isDone','loopCheck', code);
-  return fn(moveForward, turnLeft, turnRight, pathForward, pathLeft, pathRight, isDone, loopCheck);
+  const fn = new GeneratorFunction('moveForward','turnLeft','turnRight','pathForward','pathLeft','pathRight','onCharger','loopCheck', code);
+  return fn(moveForward, turnLeft, turnRight, pathForward, pathLeft, pathRight, onCharger, loopCheck);
 }
 
 // Rekent het programma in één keer door (zonder animatie), met stappenlimiet. Geeft 'ok', 'limit' of 'error'.

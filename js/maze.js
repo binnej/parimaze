@@ -62,19 +62,15 @@ Blockly.Blocks['maze_turn_right'] = { init: function(){
   this.jsonInit({ message0:"draai rechts ↻", previousStatement:null, nextStatement:null,
     colour:"#2F7FB5", tooltip:"Draai 90° naar rechts." });
 }};
-Blockly.Blocks['maze_repeat_until_goal'] = { init: function(){
+Blockly.Blocks['maze_repeat_while'] = { init: function(){
   this.jsonInit({
-    message0:"herhaal tot doel bereikt %1 %2",
-    args0:[{type:"input_dummy"},{type:"input_statement", name:"DO"}],
-    previousStatement:null, nextStatement:null, colour:"#D98E2B",
-    tooltip:"Herhaalt de blokken erin, tot het doel bereikt is." });
-}};
-Blockly.Blocks['maze_repeat_until'] = { init: function(){
-  this.jsonInit({
-    message0:"herhaal tot %1 %2 %3",
+    message0:"herhaal zolang %1 %2 %3",
     args0:[{type:"input_value", name:"COND", check:"Boolean"},{type:"input_dummy"},{type:"input_statement", name:"DO"}],
     previousStatement:null, nextStatement:null, colour:"#D98E2B",
-    tooltip:"Herhaalt de blokken erin, tot de voorwaarde waar is. Is het doel bereikt, dan stopt het programma." });
+    tooltip:"Herhaalt de blokken erin, zolang de voorwaarde waar is." });
+}};
+Blockly.Blocks['maze_on_charger'] = { init: function(){
+  this.jsonInit({ message0:"oplader?", output:"Boolean", colour:"#2E9D6B", tooltip:"Waar als de muis op een oplader staat." });
 }};
 Blockly.Blocks['maze_path_forward'] = { init: function(){
   this.jsonInit({ message0:"pad recht vooruit?", output:"Boolean", colour:"#2E9D6B" });
@@ -89,15 +85,12 @@ Blockly.Blocks['maze_path_right'] = { init: function(){
 Blockly.JavaScript.forBlock['maze_move_forward'] = () => 'moveForward();\nyield;\n';
 Blockly.JavaScript.forBlock['maze_turn_left'] = () => 'turnLeft();\nyield;\n';
 Blockly.JavaScript.forBlock['maze_turn_right'] = () => 'turnRight();\nyield;\n';
-Blockly.JavaScript.forBlock['maze_repeat_until_goal'] = function(block){
-  const body = Blockly.JavaScript.statementToCode(block, 'DO');
-  return 'while (!isDone()) {\n' + body + '}\n';
-};
-Blockly.JavaScript.forBlock['maze_repeat_until'] = function(block){
+Blockly.JavaScript.forBlock['maze_repeat_while'] = function(block){
   const cond = Blockly.JavaScript.valueToCode(block, 'COND', Blockly.JavaScript.ORDER_NONE) || 'false';
   const body = Blockly.JavaScript.statementToCode(block, 'DO');
-  return 'while (!(loopCheck(), ' + cond + ')) {\n' + body + '}\n';
+  return 'while ((loopCheck(), ' + cond + ')) {\n' + body + '}\n';
 };
+Blockly.JavaScript.forBlock['maze_on_charger'] = () => ['onCharger()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock['maze_path_forward'] = () => ['pathForward()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock['maze_path_left'] = () => ['pathLeft()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock['maze_path_right'] = () => ['pathRight()', Blockly.JavaScript.ORDER_FUNCTION_CALL];
@@ -171,9 +164,9 @@ const DOOLHOF_THEME = Blockly.Theme.defineTheme('doolhof', {
 // Alle beschikbare blokken, ingedeeld in categorieën. Per level kiest 'blocks' er een deel uit.
 const TOOLBOX_CATEGORIES = [
   { name:"Beweging", colour:"#2F7FB5", items:['vooruit','links','rechts'] },
-  { name:"Lussen",   colour:"#D98E2B", items:['herhaalKeer','herhaal','herhaalTot'] },
+  { name:"Lussen",   colour:"#D98E2B", items:['herhaalKeer','herhaal'] },
   { name:"Geheugen", colour:"#8A5BB5", items:['geheugenZet','geheugenPlus','geheugenMin','geheugen'] },
-  { name:"Logica",   colour:"#2E9D6B", items:['als','alsAnders','alsAndersAls','padVooruit','padLinks','padRechts','niet'] },
+  { name:"Logica",   colour:"#2E9D6B", items:['als','alsAnders','alsAndersAls','padVooruit','padLinks','padRechts','oplader','niet'] },
 ];
 const TOOLBOX_BLOCKS = {
   herhaalKeer:  { kind:"block", type:"maze_repeat_times", inputs:{ TIMES:{ shadow:{ type:"math_number", fields:{ NUM:3 } } } } },
@@ -184,8 +177,8 @@ const TOOLBOX_BLOCKS = {
   vooruit:      { kind:"block", type:"maze_move_forward" },
   links:        { kind:"block", type:"maze_turn_left" },
   rechts:       { kind:"block", type:"maze_turn_right" },
-  herhaal:      { kind:"block", type:"maze_repeat_until_goal" },
-  herhaalTot:   { kind:"block", type:"maze_repeat_until" },
+  herhaal:      { kind:"block", type:"maze_repeat_while" },
+  oplader:      { kind:"block", type:"maze_on_charger" },
   als:          { kind:"block", type:"controls_if" },
   alsAnders:    { kind:"block", type:"controls_if", extraState:{ hasElse:true } },
   alsAndersAls: { kind:"block", type:"controls_if", extraState:{ elseIfCount:1, hasElse:true } },
@@ -217,7 +210,7 @@ function toolboxFor(level){
 const BLOCK_KEY_BY_TYPE = {
   maze_move_forward:'vooruit', maze_turn_left:'links', maze_turn_right:'rechts',
   maze_repeat_times:'herhaalKeer', maze_mem_set:'geheugenZet', maze_mem_add:'geheugenPlus', maze_mem_sub:'geheugenMin', maze_mem_get:'geheugen',
-  maze_repeat_until_goal:'herhaal', maze_repeat_until:'herhaalTot',
+  maze_repeat_while:'herhaal', maze_on_charger:'oplader',
   maze_path_forward:'padVooruit', maze_path_left:'padLinks', maze_path_right:'padRechts', logic_negate:'niet',
 };
 function blockAllowed(b, allowed){
@@ -284,13 +277,9 @@ function turnRight(){
 function pathForward(){ const d = DELTAS[simState.dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function pathLeft(){ const dir=(simState.dir+3)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function pathRight(){ const dir=(simState.dir+1)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
-function isDone(){
-  // veel controles zonder dat er iets beweegt: de lus doet niets en zou de pagina laten vastlopen
-  idle++;
-  if (idle > MAX_LOOP_CHECKS) throw new MazeLimit();
-  return reachedGoal;
-}
-// Voor "herhaal tot <voorwaarde>": zelfde bewaking, en bij het doel stopt het programma.
+function onCharger(){ return currentLevel.grid[simState.row][simState.col] === 3; }
+// Bewaakt de lussen: veel controles zonder dat er iets beweegt zouden de pagina laten vastlopen.
+// Is het doel bereikt, dan stopt het programma.
 function loopCheck(){
   idle++;
   if (idle > MAX_LOOP_CHECKS) throw new MazeLimit();

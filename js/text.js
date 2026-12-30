@@ -3,6 +3,7 @@
 const PY_CALL = {
   maze_move_forward: 'step', maze_turn_left: 'left', maze_turn_right: 'right',
   maze_path_forward: 'path front', maze_path_left: 'path left', maze_path_right: 'path right',
+  maze_on_charger: 'charging',
 };
 const PY_MISSING = '?';
 function pyCond(block){
@@ -30,16 +31,8 @@ function pyBlock(b, indent){
     }
     case 'maze_repeat_times':
       return [pad + 'repeat ' + valueText(b.getInputTargetBlock('TIMES')) + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
-    case 'maze_repeat_until_goal':
-      return [pad + 'while not charging:', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
-    case 'maze_repeat_until': {
-      const cond = b.getInputTargetBlock('COND');
-      // "tot niet X" leest beter als "zolang X"
-      const head = cond && cond.type === 'logic_negate'
-        ? 'while ' + pyCond(cond.getInputTargetBlock('BOOL'))
-        : 'while not ' + pyCond(cond);
-      return [pad + head + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
-    }
+    case 'maze_repeat_while':
+      return [pad + 'while ' + pyCond(b.getInputTargetBlock('COND')) + ':', ...pyBody(b.getInputTargetBlock('DO'), indent + 1)];
     case 'controls_if': {
       const lines = [];
       for (let i = 0; b.getInput('IF' + i); i++){
@@ -75,8 +68,9 @@ function parseProgram(text){
   const value = v => /^\d+$/.test(v) ? number(v) : { block: { type: 'maze_mem_get', fields: { VAR: v.slice(8) } } };
   function cond(str, l){
     if (str.startsWith('not ')) return { type: 'logic_negate', inputs: { BOOL: { block: cond(str.slice(4).trim(), l) } } };
+    if (str === 'charging') return { type: 'maze_on_charger' };
     const m = str.match(/^path +(front|left|right)$/);
-    if (!m) fail(l, `"${str}" ken ik niet. Gebruik path front, path left of path right.`);
+    if (!m) fail(l, `"${str}" ken ik niet. Gebruik path front, path left, path right of charging.`);
     return { type: { front: 'maze_path_forward', left: 'maze_path_left', right: 'maze_path_right' }[m[1]] };
   }
   function chain(list){
@@ -104,10 +98,8 @@ function parseProgram(text){
       } else if (/^(while|if|repeat|elif|else)\b/.test(l.s)){
         if (!l.s.endsWith(':')) fail(l, 'er ontbreekt een dubbelpunt (:).');
         const head = l.s.slice(0, -1).trim();
-        if (head === 'while not charging') list.push({ type: 'maze_repeat_until_goal', inputs: { DO: body(indent) } });
-        else if ((m = head.match(/^while +(.+)$/))){
-          const c = m[1].startsWith('not ') ? cond(m[1].slice(4).trim(), l) : { type: 'logic_negate', inputs: { BOOL: { block: cond(m[1], l) } } };
-          list.push({ type: 'maze_repeat_until', inputs: { COND: { block: c }, DO: body(indent) } });
+        if ((m = head.match(/^while +(.+)$/))){
+          list.push({ type: 'maze_repeat_while', inputs: { COND: { block: cond(m[1], l) }, DO: body(indent) } });
         } else if ((m = head.match(/^repeat +(\d+|geheugen[1-9]\d*)$/))) list.push({ type: 'maze_repeat_times', inputs: { TIMES: value(m[1]), DO: body(indent) } });
         else if ((m = head.match(/^if +(.+)$/))){
           const inputs = { IF0: { block: cond(m[1], l) }, DO0: body(indent) };
