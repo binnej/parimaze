@@ -1,0 +1,275 @@
+  :root{
+    --cream:#F7F5EF;
+    --ink:#1D2B4F;
+    --amber:#E8A33D;
+    --amber-dark:#B5762A;
+    --forest:#3F7D58;
+    --charcoal:#2B2B2E;
+    --line:#E3DFD3;
+    --white:#FFFFFF;
+    --danger:#C0503C;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/28px 28px,
+      var(--cream);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+
+  header{
+    padding:28px 32px 18px;
+    border-bottom:2px solid var(--ink);
+  }
+  header h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 4vw, 40px);
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    margin:0;
+    font-size:15px;
+    color:#4A5578;
+  }
+
+  .level-bar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+  .level-bar label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:#4A5578;
+  }
+  select{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:15px;
+    padding:8px 12px;
+    border:2px solid var(--ink);
+    border-radius:6px;
+    background:var(--white);
+    color:var(--ink);
+  }
+
+  main{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:24px;
+    padding:24px 32px 40px;
+  }
+  @media (max-width: 900px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--white);
+    border:2px solid var(--ink);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .panel-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 16px;
+    background:var(--ink);
+    color:var(--cream);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.04em;
+  }
+
+  #blocklyDiv{
+    width:100%;
+    height:600px;
+  }
+
+  .maze-wrap{
+    padding:18px;
+    display:flex;
+    justify-content:center;
+    background:#EAEAE4;
+  }
+  #mazeSvg{
+    max-width:100%;
+    height:auto;
+  }
+
+  .controls{
+    padding:16px 18px;
+    border-top:2px solid var(--ink);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:10px 20px;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    background:var(--amber);
+    color:var(--ink);
+    cursor:pointer;
+    transition:transform 0.08s ease;
+  }
+  button:hover{ transform:translateY(-1px); }
+  button:active{ transform:translateY(0); }
+  button:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+    transform:none;
+  }
+  button.secondary{
+    background:var(--white);
+  }
+
+  .block-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#4A5578;
+    margin-left:auto;
+  }
+
+  #message{
+    margin:0 18px 16px;
+    padding:12px 14px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:14px;
+    display:none;
+  }
+  #message.show{ display:block; }
+  #message.success{ background:#E4F1E8; color:var(--forest); border:2px solid var(--forest); }
+  #message.error{ background:#F7E6E2; color:var(--danger); border:2px solid var(--danger); }
+  #message.info{ background:#EDEFF7; color:var(--ink); border:2px solid var(--ink); }
+
+
+  /* ---- Donker "circuitbord"-thema ---- */
+  html,body{
+    background:
+      linear-gradient(rgba(60,90,120,.18) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(60,90,120,.18) 1px, transparent 1px) 0 0/28px 28px,
+      #16212E;
+    color:#E4EEF6;
+  }
+  header{ border-bottom:2px solid #1B8FA8; box-shadow:0 2px 14px rgba(39,211,245,.18); }
+  header p, .level-bar label, .block-count{ color:#8FA6BC; }
+  select{ background:#1C2B3D; color:#E4EEF6; border-color:#27D3F5; }
+  .panel{ background:#1C2B3D; border-color:#27D3F5; border-radius:12px; box-shadow:0 0 16px rgba(39,211,245,.22); }
+  .panel-header{ background:#142030; color:#27D3F5; border-bottom:1px solid #2E4259; }
+  .maze-wrap{ background:#1C2B3D; }
+  .controls{ border-top:1px solid #2E4259; }
+  button{ background:#27D3F5; color:#0F1A26; border:2px solid #27D3F5; }
+  button:hover{ box-shadow:0 0 10px rgba(39,211,245,.6); }
+  button.secondary{ background:transparent; color:#E4EEF6; border-color:#1B8FA8; }
+  button.secondary:hover{ border-color:#27D3F5; }
+  #message.success{ background:#123A2D; color:#8DF2BE; border-color:#2E9D6B; }
+  #message.error{ background:#40212A; color:#FFA595; border-color:#C0503C; }
+  #message.info{ background:#16303F; color:#A8E8F8; border-color:#1B8FA8; }
+
+  /* ---- Doolhof ---- */
+  #mazeSvg{ background:#182534; border:2px solid #27D3F5; border-radius:8px; box-shadow:0 0 18px rgba(39,211,245,.35); }
+  #mazeSvg .wall{ fill:#223245; stroke:#31485F; stroke-width:1; }
+  #mazeSvg .floor{ fill:#E3EBF1; stroke:#B7C7D4; stroke-width:1; }
+  #mazeSvg .floor.start{ stroke:#27D3F5; stroke-width:2.5; filter:drop-shadow(0 0 3px #27D3F5); }
+  #mazeSvg .floor.finish{ stroke:#F5A524; stroke-width:2.5; filter:drop-shadow(0 0 3px #F5A524); }
+  #mazeSvg .flag-pole{ stroke:#5B4636; stroke-width:2.5; stroke-linecap:round; }
+  #mazeSvg .flag-banner{ fill:#F5A524; stroke:#8A5A10; stroke-width:1.5; stroke-linejoin:round; }
+  #mazeSvg .foot{ fill:none; stroke:#1594B0; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  /* robotmuis */
+  /* dansje als het doel is bereikt; het draait om het midden van het muisje */
+  #pegmanBody.dance{ animation:mouseDance 1.8s ease-in-out; }
+  @keyframes mouseDance{
+    0%   { transform:rotate(0) scale(1); }
+    8%   { transform:rotate(-22deg) scale(1.15); }
+    16%  { transform:rotate(22deg) scale(1); }
+    24%  { transform:rotate(-22deg) scale(1.15); }
+    32%  { transform:rotate(22deg) scale(1); }
+    40%  { transform:rotate(0) scale(1.25); }
+    75%  { transform:rotate(720deg) scale(1.25); }
+    90%  { transform:rotate(720deg) scale(0.9); }
+    100% { transform:rotate(720deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce){ #pegmanBody.dance{ animation:none; } }
+  #mazeSvg .m-body{ fill:#EEF4F9; stroke:#22313F; stroke-width:2; stroke-linejoin:round; }
+  #mazeSvg .m-ear{ fill:#FFFFFF; stroke:#22313F; stroke-width:2; }
+  #mazeSvg .m-ear-in{ fill:#27D3F5; }
+  #mazeSvg .m-wheel{ fill:#22313F; }
+  #mazeSvg .m-tail{ fill:none; stroke:#22313F; stroke-width:2; stroke-linecap:round; }
+  #mazeSvg .m-whisker{ stroke:#22313F; stroke-width:1; stroke-linecap:round; }
+  #mazeSvg .m-eye{ fill:#27D3F5; stroke:#22313F; stroke-width:1.5; }
+  #mazeSvg .m-nose{ fill:#E8604C; stroke:#22313F; stroke-width:1; }
+  #mazeSvg .m-arrow{ fill:#1594B0; }
+
+  #codeView{
+    margin:0; padding:14px 18px; border-top:2px solid var(--ink);
+    background:#142030; color:#E4EEF6;
+    font-family:'IBM Plex Mono', monospace; font-size:14px; line-height:1.55;
+    white-space:pre; overflow:auto; max-height:260px;
+  }
+  .speed{
+    display:flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px;
+    text-transform:uppercase; letter-spacing:0.06em; color:#8FA6BC;
+  }
+  .speed input{ width:130px; accent-color:#27D3F5; }
+  #speedLabel{ min-width:64px; text-transform:none; letter-spacing:0; color:#E4EEF6; }
+  #editor{ margin:24px 32px; padding:8px 18px; overflow:auto; }
+  main[hidden], #editor[hidden], .level-bar[hidden]{ display:none; }
+  nav.ed-row{ margin-bottom:0; }
+  .ed-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+  .ed-row input[type=number]{ width:64px; }
+  #edGrid{ display:grid; gap:1px; width:max-content; margin:auto; touch-action:none; user-select:none; }
+  #edGrid div{ width:22px; height:22px; background:#31485F; display:flex; align-items:center; justify-content:center; font:700 13px monospace; color:#0F1A26; cursor:crosshair; }
+  #edError{ color:#A8E8F8; }
+  .msel > .blocklyPath{ stroke:#FFFFFF !important; stroke-width:4px !important; }
+  #band{ position:fixed; border:2px dashed #fff; background:rgba(255,255,255,.12); pointer-events:none; z-index:99; }
+  .hint{ margin:8px 16px 0; font-size:13px; color:#8FA6BC; }
+  #tabs[hidden], #secretBtn[hidden]{ display:none; }
+  #secretBtn{ position:fixed; right:10px; bottom:8px; z-index:20; background:transparent; border:0; color:#8FA6BC; padding:4px 10px; font-size:20px; }
+  #codeDialog{ background:#1C2B3D; color:#E4EEF6; border:2px solid #27D3F5; border-radius:10px; }
+  #codeInput{ width:8em; padding:6px; margin-right:8px; }
+  #mazeSvg .usb-cable{ fill:none; stroke:#22313F; stroke-width:4; stroke-linecap:round; }
+  #mazeSvg .usb-metal{ fill:#C5D2DD; stroke:#22313F; stroke-width:1.5; }
+  #mazeSvg .usb-hole{ fill:#22313F; }
+  #mazeSvg .usb-body{ fill:#1594B0; stroke:#22313F; stroke-width:2; }
+  #mazeSvg .floor.finish{ stroke:#1594B0; filter:drop-shadow(0 0 3px #27D3F5); }
+  #mazeSvg .crumb{ fill:#C68A45; stroke:#6E4518; stroke-width:1; }
+  .bw #mazeSvg .usb-metal{ fill:#FFFFFF; stroke:#000000; }
+  .bw #mazeSvg .usb-body{ fill:#777777; stroke:#000000; }
+  .bw #mazeSvg .usb-cable{ stroke:#000000; }
+  .bw #mazeSvg .floor.finish{ stroke:#000000; filter:none; }
+  .bw #mazeSvg .crumb{ fill:#555555; stroke:#000000; }
+  #edList li{ margin:6px 0; }
+  #edList button[aria-pressed="true"]{ border-color:#27D3F5; background:#16303F; }
+  #introDialog{ max-width:min(440px, 90vw); background:#1C2B3D; color:#E4EEF6; border:2px solid #27D3F5; border-radius:12px; padding:20px 24px; }
+  #introDialog::backdrop{ background:rgba(10,16,26,.65); }
+  #introTitle{ margin:0 0 10px; font-family:'Space Grotesk', sans-serif; font-size:20px; }
+  #introText{ white-space:pre-wrap; line-height:1.5; }
+  #introBtn[hidden]{ display:none; }
+  .ed-wide{ flex-basis:100%; }
+  #edIntro{ display:block; width:100%; max-width:520px; font:inherit; }
+  .work{ position:relative; }
+  #textPane{ position:absolute; inset:0; z-index:80; display:flex; flex-direction:column; background:#142030; }
+  #textPane[hidden]{ display:none; }
+  #textPane textarea#codeView{ flex:1; min-height:0; max-height:none; resize:none; border:0; font-size:16px; }
+  #mazeSvg .usb-slot{ stroke:#22313F; stroke-width:2.5; stroke-linecap:round; }
+  #mazeSvg .usb-grip{ stroke:#A8E8F8; stroke-width:2; stroke-linecap:round; }
+  .bw #mazeSvg .usb-grip{ stroke:#FFFFFF; }

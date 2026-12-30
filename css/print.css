@@ -1,0 +1,36 @@
+  /* ---- Printversie: enkel lichte grijswaarden ---- */
+  .maze-wrap.bw #mazeSvg{ -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#FFFFFF; border:1px solid #888; box-shadow:none; }
+  .bw #mazeSvg .wall{ fill:#DDDDDD; stroke:#9A9A9A; }
+  .bw #mazeSvg .floor{ fill:#FFFFFF; stroke:#C4C4C4; }
+  .bw #mazeSvg .floor.start{ stroke:#555555; stroke-width:2; filter:none; }
+  .bw #mazeSvg .floor.finish{ stroke:#000000; stroke-width:2.5; filter:none; }
+  .bw #mazeSvg .flag-pole{ stroke:#000000; }
+  .bw #mazeSvg .flag-banner{ fill:#000000; stroke:#000000; }
+  .bw #mazeSvg .foot{ stroke:#666666; }
+  .bw #mazeSvg .m-body{ fill:#F0F0F0; stroke:#000000; }
+  .bw #mazeSvg .m-ear{ fill:#FFFFFF; stroke:#000000; }
+  .bw #mazeSvg .m-ear-in{ fill:#888888; }
+  .bw #mazeSvg .m-wheel{ fill:#333333; }
+  .bw #mazeSvg .m-tail, .bw #mazeSvg .m-whisker{ stroke:#000000; }
+  .bw #mazeSvg .m-eye, .bw #mazeSvg .m-nose{ fill:#000000; stroke:#000000; }
+  .bw #mazeSvg .m-arrow{ fill:#000000; }
+  .maze-wrap.bw{ background:#FFFFFF; }
+
+
+/* ---- De aparte afdrukpagina ---- */
+html body.print-page{ background:#FFF; color:#000; max-width:800px; min-height:0; margin:0 auto; padding:24px; }
+.print-page .maze-wrap{ max-width:480px; }
+.print-page .maze-wrap svg{ max-width:100%; height:auto; }
+.print-page #printBlocks{ position:static; height:auto; overflow:visible; }
+.print-page #printBlocks svg.blocklySvg{ position:static; display:block; max-width:100%; height:auto; max-height:23cm; background:#FFF !important; overflow:visible; }
+#printBlocks .blocklyPath{ fill:#FFF !important; stroke:#000 !important; stroke-width:1.5px !important; }
+#printBlocks .blocklyPathLight, #printBlocks .blocklyPathDark{ display:none; }
+#printBlocks rect{ fill:#FFF !important; stroke:#777 !important; }
+#printBlocks text{ fill:#000 !important; }
+#printBlocks image{ filter:brightness(0); }
+@media print{
+  html body.print-page{ padding:0; max-width:none; }
+  #sheetPrintBtn{ display:none; }
+  .print-page h3{ break-after:avoid; }
+  .print-page .maze-wrap svg{ max-height:11cm; }
+}

@@ -129,6 +129,8 @@ def simuleer(grid, start_dir, werkblad):
                 stmt(i.get('ELSE'))
 
     tops = sorted(werkblad.get('blocks', {}).get('blocks', []), key=lambda b: (b.get('y', 0), b.get('x', 0)))
+    start = [b for b in tops if b['type'] == 'maze_start']
+    if start: tops = start              # losse blokken doen niets; oudere bestanden hebben geen startblok
     status = 'ok'
     try:
         for b in tops:
@@ -149,7 +151,7 @@ def alle_blokken(werkblad):
             b = (b.get('next') or {}).get('block')
     for top in werkblad.get('blocks', {}).get('blocks', []):
         loop(top)
-    return uit
+    return [b for b in uit if b['type'] != 'maze_start']
 
 
 def tel_blokken(werkblad):

@@ -17,7 +17,7 @@ Niets te installeren en geen account nodig. Een browser met internet volstaat.
 
 ## Waarvoor is het ... beter? (graad 1 secundair)
 
-- **Dwingt tot nadenken:** Een programma maken, zien dat het niet werkt, zonder nadenken een paar blokjes aanpassen en terug proberen? Dat lukt niet met parimaze. Je kan maar om de 30 seconden op de play knop drukken.
+- **Dwingt tot nadenken:** Een programma maken, zien dat het niet werkt, zonder nadenken een paar blokjes aanpassen en terug proberen? Dat lukt niet met parimaze. Je kan standaard maar om de 30 seconden op de play knop drukken (instelbaar per level).
 - **Meer oefeningen:** Er is een doolhofmode, maar ook een kruimeltjesmode waar leerlingen zelf een pad moeten uitstippelen om alle kruimeltjes met zo weinig mogelijk blokjes te bereiken. Hier kunnen ze echt beginnen met algoritmisch denken.
 - **Gemaakt met verbeteren in het achterhoofd:** Jij als leerkracht hebt niet veel tijd. Laat het programma alle inzendingen van leerlingen controleren!
 
@@ -30,7 +30,7 @@ Niets te installeren en geen account nodig. Een browser met internet volstaat.
 5. Klik op **🐍 Tekstmodus** om je blokken als tekst te zien.
 6. Klik op **Downloaden** en daarna op **Laden** om het bestand te controleren.
 
-Tussen twee uitvoeringen geldt een wachttijd van 30 seconden. Zo denken leerlingen eerst na in plaats van te gokken.
+Tussen twee uitvoeringen geldt standaard een wachttijd van 30 seconden. Zo denken leerlingen eerst na in plaats van te gokken.
 
 ## Features
 
@@ -51,11 +51,14 @@ Een level kan openen met een venstertje met instructies. Met **ℹ Uitleg** kan 
 In sommige doolhoven liggen kruimeltjes. De muis pikt ze op door eroverheen te rijden, in een volgorde naar keuze. Pas als alles op is, telt de oplader (een USB-C-stekker) als einddoel. In de editor kies je bij **Teken** voor **Kruimeltje**. Teken je een open vlak, dan moeten leerlingen zelf een route bedenken.
 
 ### Blokken
+Bovenaan het werkblad staat een vast blok **▶ start**. Enkel blokken die daaraan vasthangen, worden uitgevoerd; losse blokken doen niets (ze tellen wel mee voor het maximum).
+
 Sleep blokken uit het menu naar het werkblad. Met **Shift** ingedrukt kun je meerdere blokken selecteren, en die kopiëren en plakken met Ctrl+C en Ctrl+V (Cmd op Mac).
 
 ### Uitvoeren
 - **▶ Uitvoeren** start altijd vanaf het begin en wist de vorige pootafdrukken.
 - **■ Stop** breekt het programma af.
+- **⏮ Terug naar start** zet de muis terug op de start en wist de pijltjes. De blokken blijven staan.
 - Met de **schuifbalk** regel je de snelheid.
 - **🔊 Geluid aan** zet de motor- en laadgeluidjes uit of aan, handig in een volle klas.
 - De tellers tonen het aantal blokken en uitvoeringen.
@@ -88,7 +91,7 @@ Inspringen (Tab of 4 spaties) bepaalt wat binnen een lus of als-blok hoort. Dit 
 Bij een fout verschijnt het regelnummer. Commentaar met `#` verdwijnt zodra je de blokken aanpast.
 
 ### Printversie
-**🖨 Printversie** toont het doolhof in grijswaarden, bijvoorbeeld voor een werkblad.
+**🖨 Printversie** opent een nieuwe pagina met het doolhof in grijswaarden en het programma in blokken. Klik daar op **🖨 Afdrukken**.
 
 ### Downloaden en laden
 **Downloaden** bewaart het werk als `.json`-bestand, dat de leerling kan indienen. **Laden** opent het opnieuw.
@@ -123,7 +126,17 @@ Het script controleert of het bestand aangepast is, voert het programma opnieuw 
 
 | Bestand | Functie |
 |---|---|
-| `index.html` | De volledige webapplicatie (HTML, CSS, JavaScript) |
+| `index.html` | De opbouw van de pagina (HTML) |
+| `css/style.css` | Vormgeving |
+| `css/print.css` | Afdrukpagina |
+| `js/levels.js` | Wachttijd en levels |
+| `js/maze.js` | Blokken, doolhoflogica en tekenen |
+| `js/run.js` | Uitvoeren, geluid, selecteren, level laden |
+| `js/print.js` | Printversie |
+| `js/files.js` | Downloaden en laden van programma's |
+| `js/text.js` | Tekstmodus |
+| `js/counter.js` | Uitvoeringen tellen en wachttijd |
+| `js/editor.js` | Eigen doolhoven, hoofdstukken, uitleg en opstarten |
 | `lees_doolhof.py` | Controle van ingeleverde bestanden |
 
 ### Gebouwd met
@@ -134,8 +147,8 @@ Het script controleert of het bestand aangepast is, voert het programma opnieuw 
 ### Lokaal draaien
 
 ```bash
-git clone https://github.com/GEBRUIKERSNAAM/REPOSITORY.git
-cd REPOSITORY
+git clone https://github.com/binnej/parimaze.git
+cd parimaze
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
@@ -151,10 +164,10 @@ python3 lees_doolhof.py --json bestand.json
 ```
 
 ### Aanpassen
-- Levels: `LEVELS` in `index.html`
-- Hoofdstukken: `CHAPTERS`
-- Wachttijd: `MIN_SECONDS_BETWEEN_RUNS`
-- `HASH_SALT`, `MAX_ACTIONS` en `MAX_LOOP_CHECKS` moeten gelijk zijn in beide bestanden.
+- Levels: `LEVELS` in `js/levels.js`
+- Hoofdstukken: `CHAPTERS` in `js/editor.js`
+- Wachttijd: `MIN_SECONDS_BETWEEN_RUNS` (standaard), of `wacht` per level (0 = geen wachttijd)
+- `HASH_SALT`, `MAX_ACTIONS` en `MAX_LOOP_CHECKS` moeten gelijk zijn in `lees_doolhof.py` en de JavaScript (`js/files.js`, `js/maze.js`).
 
 ### Gegevens en privacy
 De app heeft geen eigen server. Voortgang en eigen doolhoven staan in `localStorage` van de browser. De externe bibliotheken en lettertypes worden wel van servers van derden geladen. Zet nooit ingeleverde bestanden of leerlingnamen in de repository.
