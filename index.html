@@ -18,7 +18,7 @@
 
 <header>
   <h1>Doolhof</h1>
-  <p>Stuur het figuurtje met blokken naar het doel.</p>
+  <p id="subtitle">Stuur het figuurtje met blokken naar het doel.</p>
   <nav class="ed-row" id="tabs" hidden>
     <button id="tabPlay" aria-pressed="true">▶ Spelen</button>
     <button id="tabMaze" class="secondary" aria-pressed="false">✏ Doolhoven</button>
@@ -44,7 +44,8 @@
     <p id="codeError" role="status" hidden></p>
       </div>
     </div>
-    <p class="hint">Meerdere blokken: Shift+klik, of Shift+slepen over een leeg stuk. Ctrl/⌘ + C kopiëren, V plakken, Delete wissen.</p>
+    <p class="hint" id="textHint" hidden></p>
+    <p class="hint" id="blockHint">Meerdere blokken: Shift+klik, of Shift+slepen over een leeg stuk. Ctrl/⌘ + C kopiëren, V plakken, Delete wissen.</p>
     <div class="controls">
       <button id="exportBtn" class="secondary" title="Download je programma als bestand">Downloaden</button>
       <button id="importBtn" class="secondary" title="Open een eerder bewaard programma">Laden</button>
@@ -54,6 +55,7 @@
 
   <div class="panel">
     <div class="panel-header"><span>DOOLHOF</span></div>
+    <div class="ed-row maze-tabs" id="mazeTabs" hidden></div>
     <div class="maze-wrap" id="mazeWrap">
       <svg id="mazeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
@@ -99,8 +101,14 @@
     <label>Aantal geheugens <input id="edVars" type="number" min="0" max="10" value="3"></label>
     <label>Max. blokken <input id="edMax" type="number" min="1" placeholder="geen"></label>
     <label>Wachttijd (s) <input id="edWait" type="number" min="0" max="600" placeholder="30"></label>
+    <label>Programmeren met <select id="edInput"><option value="">Blokken of tekst</option><option value="blokken">Enkel blokken</option><option value="tekst">Enkel tekst</option></select></label>
   </div>
   <div class="ed-row" id="edBlocks">Blokken:</div>
+  <div class="ed-row">Doolhoven in dit level: <span class="ed-row" id="edMazeTabs"></span>
+    <button type="button" id="edMazeAdd" class="secondary">➕ Doolhof</button>
+    <button type="button" id="edMazeDel" class="secondary">➖ Verwijder</button>
+    <label>Overnemen van <select id="edCopy"></select></label>
+  </div>
   <div id="edGrid"></div>
   <p id="edError" role="status"></p>
   <div class="ed-row">
@@ -115,6 +123,14 @@
   <p id="introText"></p>
   <form method="dialog"><button autofocus>Aan de slag</button></form>
 </dialog>
+<dialog id="doneDialog">
+  <h2>Gelukt! Aan het opladen...</h2>
+  <p id="doneText" role="status"></p>
+  <div class="ed-row">
+    <button type="button" id="doneDownload" class="secondary">⬇ Downloaden</button>
+    <button type="button" id="doneNext" autofocus>Verder gaan ▶</button>
+  </div>
+</dialog>
 <button id="secretBtn" type="button" aria-label="Extra">*</button>
 <dialog id="codeDialog">
   <form method="dialog">
@@ -123,6 +139,7 @@
     <button value="cancel" class="secondary">Annuleren</button>
   </form>
 </dialog>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/maze.js"></script>
 <script src="js/run.js"></script>
@@ -130,6 +147,7 @@
 <script src="js/files.js"></script>
 <script src="js/text.js"></script>
 <script src="js/counter.js"></script>
+<script src="js/success.js"></script>
 <script src="js/editor.js"></script>
 </body>
 </html>

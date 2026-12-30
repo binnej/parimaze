@@ -235,12 +235,12 @@ function lockIfMutators(e){
 
 // ---------- Maze-logica ----------
 function isOpen(r, c){
-  const grid = currentLevel.grid;
+  const grid = curGrid;
   if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length) return false;
   return grid[r][c] !== 0;
 }
 function findMarker(value){
-  const grid = currentLevel.grid;
+  const grid = curGrid;
   for (let r = 0; r < grid.length; r++)
     for (let c = 0; c < grid[r].length; c++)
       if (grid[r][c] === value) return { r, c };
@@ -276,7 +276,7 @@ function turnRight(){
 function pathForward(){ const d = DELTAS[simState.dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function pathLeft(){ const dir=(simState.dir+3)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
 function pathRight(){ const dir=(simState.dir+1)%4; const d=DELTAS[dir]; return isOpen(simState.row+d.dr, simState.col+d.dc); }
-function onCharger(){ return currentLevel.grid[simState.row][simState.col] === 3; }
+function onCharger(){ return curGrid[simState.row][simState.col] === 3; }
 // Opgelost: niet gebotst, alle kruimeltjes op en de muis staat op een oplader.
 // Pas controleren als het programma klaar is, onderweg over de oplader rijden mag.
 function isSolved(){ return !crashed && !crumbsLeft.size && onCharger(); }
@@ -287,8 +287,44 @@ function loopCheck(){
 }
 
 // ---------- Tekenen ----------
+// ---------- Meerdere doolhoven per level ----------
+const mazesOf = level => [level, ...(level.extraDoolhoven || [])];
+let curGrid = null, mazeNr = 0;
+let shots = [];   // per doolhof: de tekening met het afgelegde pad
+function useMaze(m){
+  curGrid = m.grid;
+  const start = findMarker(2);
+  startRow = start.r; startCol = start.c;
+  startDirNum = DIR[m.startDir] ?? 1;
+}
+function setMaze(k){
+  mazeNr = k;
+  useMaze(mazesOf(currentLevel)[k]);
+  buildMazeSvg();
+  footKeys.clear();
+  placePegman(startRow, startCol, startDirNum);
+  drawMazeTabs();
+}
+function showMaze(k){
+  shots[mazeNr] = svg.innerHTML;
+  setMaze(k);
+  if (shots[k]) svg.innerHTML = shots[k];
+}
+function drawMazeTabs(){
+  const el = document.getElementById('mazeTabs'), n = mazesOf(currentLevel).length;
+  el.hidden = n < 2;
+  el.replaceChildren(...Array.from({ length: n }, (_, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Doolhof ' + (k + 1);
+    if (k !== mazeNr) b.className = 'secondary';
+    b.setAttribute('aria-pressed', k === mazeNr);
+    b.addEventListener('click', () => { if (!isRunning && k !== mazeNr){ hideMessage(); showMaze(k); } });
+    return b;
+  }));
+}
+
 function buildMazeSvg(){
-  const grid = currentLevel.grid;
+  const grid = curGrid;
   const rows = grid.length, cols = grid[0].length;
   svg.setAttribute('viewBox', `0 0 ${cols*TILE} ${rows*TILE}`);
   svg.setAttribute('width', cols*TILE);

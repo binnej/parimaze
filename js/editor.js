@@ -3,7 +3,8 @@ const BUILTIN_COUNT = LEVELS.length;
 const CUSTOM_KEY = 'doolhof-eigen-v1';
 const MAZE_FORMAT = 'doolhof-doolhoven';
 const $ = id => document.getElementById(id);
-const signature = m => JSON.stringify([m.grid, m.startDir, m.maxBlocks || null, m.blocks || null, ...(m.maxVars === undefined ? [] : [m.maxVars])]);
+const signature = m => JSON.stringify([m.grid, m.startDir, m.maxBlocks || null, m.blocks || null, ...(m.maxVars === undefined ? [] : [m.maxVars]),
+  ...(m.extraDoolhoven ? [m.extraDoolhoven.map(x => [x.grid, x.startDir])] : [])]);
 
 // Standaardlevels houden hun nummer; eigen doolhoven krijgen een sleutel op basis van de inhoud.
 function levelKey(){
@@ -12,7 +13,8 @@ function levelKey(){
 }
 
 // Controleert een doolhof en geeft een opgeschoonde kopie terug (of gooit een fout).
-function checkMaze(m){
+const checkDir = d => ['noord','oost','zuid','west'].includes(d) ? d : 'oost';
+function checkGrid(m){
   const fail = t => { throw new Error(t); };
   if (!m || !Array.isArray(m.grid)) fail('Geen rooster gevonden.');
   const grid = m.grid.map(r => Array.isArray(r) ? r.slice() : fail('Ongeldige rij.'));
@@ -30,12 +32,22 @@ function checkMaze(m){
   }
   if (flat.some((v, i) => v === 3 && !seen.has(i))) fail('Niet elke oplader is bereikbaar vanaf de start.');
   if (flat.some((v, i) => v === 4 && !seen.has(i))) fail('Niet elk kruimeltje is bereikbaar vanaf de start.');
+  return grid;
+}
+function checkMaze(m){
+  const grid = checkGrid(m);
+  const extra = (Array.isArray(m.extraDoolhoven) ? m.extraDoolhoven : []).slice(0, 9).map((x, i) => {
+    try { return { grid: checkGrid(x), startDir: checkDir(x.startDir) }; }
+    catch (e){ throw new Error(`Doolhof ${i + 2} van dit level: ${e.message}`); }
+  });
   const uitleg = String(m.uitleg || '').trim().slice(0, 1000);
   const out = { name: String(m.name || 'Eigen doolhof').slice(0, 80), grid, ...(uitleg && { uitleg }),
-    startDir: ['noord','oost','zuid','west'].includes(m.startDir) ? m.startDir : 'oost' };
+    startDir: checkDir(m.startDir) };
+  if (extra.length) out.extraDoolhoven = extra;
   if (Number.isInteger(m.maxBlocks) && m.maxBlocks > 0) out.maxBlocks = m.maxBlocks;
   if (Number.isInteger(m.maxVars) && m.maxVars >= 0 && m.maxVars <= 10) out.maxVars = m.maxVars;
   if (Number.isInteger(m.wacht) && m.wacht >= 0 && m.wacht <= 600) out.wacht = m.wacht;
+  if (['blokken', 'tekst'].includes(m.invoer)) out.invoer = m.invoer;
   if (Array.isArray(m.blocks) && m.blocks.length) out.blocks = [...new Set(m.blocks.map(k => k === 'herhaalTot' ? 'herhaal' : k))].filter(k => k in TOOLBOX_BLOCKS);
   return out;
 }
@@ -69,7 +81,7 @@ function storeCustom(){
 function addMaze(m){
   let i = LEVELS.findIndex(l => l.name === m.name && signature(l) === signature(m));
   if (i < 0){ i = LEVELS.push(m) - 1; storeCustom(); fillLevelSelect(); }
-  else if (i >= BUILTIN_COUNT && (m.uitleg || m.wacht !== undefined)){ LEVELS[i] = m; storeCustom(); }   // nieuwere uitleg of wachttijd overnemen
+  else if (i >= BUILTIN_COUNT && (m.uitleg || m.wacht !== undefined || m.invoer)){ LEVELS[i] = m; storeCustom(); }   // nieuwere uitleg, wachttijd of invoer overnemen
   return i;
 }
 // ---------- Uitleg bij het begin van een level ----------
@@ -89,7 +101,7 @@ function selectLevel(i){ loadLevel(i); }
 function findProgramLevel(level, d, outer){
   const current = Number(levelSelect.value);
   if (!d) return Number.isInteger(level) && LEVELS[level] ? level : current;
-  const m = { name: 'Eigen doolhof', grid: d.grid, startDir: d.startDir, maxBlocks: d.maxBlocks, blocks: d.toegestaneBlokken, maxVars: d.maxVars };
+  const m = { name: 'Eigen doolhof', grid: d.grid, startDir: d.startDir, maxBlocks: d.maxBlocks, blocks: d.toegestaneBlokken, maxVars: d.maxVars, invoer: d.invoer, extraDoolhoven: d.extraDoolhoven || undefined };
   const i = LEVELS.findIndex(l => signature(l) === signature(m));
   if (i >= 0) return i;
   if (Number.isInteger(level) && level >= 0 && level < BUILTIN_COUNT) return level;
@@ -161,22 +173,67 @@ function edList(){
     li.append(btn); return li;
   }));
 }
+// Een level kan meerdere doolhoven hebben; edCells en edDir horen bij het gekozen doolhof.
+let edMazes = [null], edIdx = 0;
+const edCurrentMaze = () => ({ grid: edCells, startDir: $('edDir').value });
+const edAllMazes = () => edMazes.map((m, k) => k === edIdx ? edCurrentMaze() : m);
+function edShow(k){
+  edIdx = k;
+  const m = edMazes[k];
+  edCells = m.grid.map(row => [...row]);
+  $('edDir').value = m.startDir;
+  $('edW').value = m.grid[0].length;
+  $('edH').value = m.grid.length;
+  edRender(); edTabs();
+}
+function edTabs(){
+  $('edMazeTabs').replaceChildren(...edMazes.map((m, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Doolhof ' + (k + 1);
+    if (k !== edIdx) b.className = 'secondary';
+    b.addEventListener('click', () => { edMazes = edAllMazes(); edShow(k); });
+    return b;
+  }));
+  $('edMazeDel').disabled = edMazes.length < 2;
+  $('edMazeAdd').disabled = edMazes.length >= 10;
+  // bestaande doolhoven om over te nemen
+  $('edCopy').replaceChildren(new Option('kies een doolhof...', ''), ...LEVELS.flatMap((l, i) =>
+    mazesOf(l).map((m, k, all) => new Option(l.name + (all.length > 1 ? ` (doolhof ${k + 1})` : ''), i + ':' + k))));
+}
+$('edMazeAdd').addEventListener('click', () => {
+  edMazes = edAllMazes();
+  edMazes.push({ grid: edCells.map(row => row.map(() => 0)), startDir: 'oost' });
+  edDirty = true;
+  edShow(edMazes.length - 1);
+});
+$('edMazeDel').addEventListener('click', () => {
+  if (!confirm(`Doolhof ${edIdx + 1} uit dit level verwijderen?`)) return;
+  edMazes.splice(edIdx, 1);
+  edDirty = true;
+  edShow(Math.max(0, edIdx - 1));
+});
+$('edCopy').addEventListener('change', () => {
+  if (!$('edCopy').value) return;
+  const [i, k] = $('edCopy').value.split(':').map(Number);
+  const m = mazesOf(LEVELS[i])[k];
+  edMazes[edIdx] = { grid: m.grid, startDir: m.startDir };
+  edDirty = true;
+  edShow(edIdx);
+});
 // Een bewaard doolhof opnieuw in de tekening zetten om het aan te passen.
 function edOpen(l){
   if (edDirty && !confirm('De huidige tekening is niet bewaard. Toch een ander doolhof openen?')) return;
   edCurrent = l; edDirty = false;
-  edCells = l.grid.map(row => [...row]);
+  edMazes = mazesOf(l).map(m => ({ grid: m.grid, startDir: m.startDir }));
   $('edName').value = l.name;
   $('edIntro').value = l.uitleg || '';
-  $('edW').value = l.grid[0].length;
-  $('edH').value = l.grid.length;
-  $('edDir').value = l.startDir;
   $('edVars').value = l.maxVars ?? 3;
   $('edMax').value = l.maxBlocks || '';
   $('edWait').value = l.wacht ?? '';
+  $('edInput').value = l.invoer || '';
   const allowed = l.blocks || ALL_BLOCK_KEYS;
   $('edBlocks').querySelectorAll('input').forEach(box => { box.checked = allowed.includes(box.value); });
-  edRender(); edList();
+  edShow(0); edList();
   $('edError').textContent = `"${l.name}" is geopend. Pas aan en klik op Bewaren in lijst.`;
 }
 function edPaint(e){
@@ -201,13 +258,15 @@ $('edGrid').addEventListener('pointerdown', e => {
 $('edGrid').addEventListener('contextmenu', e => e.preventDefault());
 $('edNew').addEventListener('click', () => {
   if (edDirty && !confirm('De huidige tekening is niet bewaard. Toch wissen?')) return;
-  edCurrent = null; edDirty = false; edCells = [];
+  edCurrent = null; edDirty = false; edCells = []; edMazes = [null]; edIdx = 0;
   $('edIntro').value = '';
   $('edWait').value = '';
+  $('edInput').value = '';
   $('edName').value = 'Mijn doolhof ' + (LEVELS.length - BUILTIN_COUNT + 1);
   $('edTool').value = '1';
   $('edError').textContent = '';
   edResize();
+  edTabs();
   edList();
 });
 $('edGrid').addEventListener('pointermove', e => { if (e.buttons) edPaint(e); });
@@ -231,7 +290,7 @@ function showTab(maze){
     $(id).setAttribute('aria-pressed', on);
   });
   $('edMsg').textContent = $('edError').textContent = '';
-  if (maze) edList(); else { Blockly.svgResize(workspace); showIntro(); }
+  if (maze){ edList(); edTabs(); } else { Blockly.svgResize(workspace); showIntro(); }
 }
 $('tabPlay').addEventListener('click', () => showTab(false));
 $('tabMaze').addEventListener('click', () => showTab(true));
@@ -248,9 +307,10 @@ $('edAdd').addEventListener('click', () => {
   try {
     const blocks = [...$('edBlocks').querySelectorAll('input:checked')].map(b => b.value);
     if (!blocks.length) throw new Error('Kies minstens één blok.');
-    const m = checkMaze({ name: $('edName').value, grid: edCells, startDir: $('edDir').value,
+    const [first, ...extraDoolhoven] = edAllMazes();
+    const m = checkMaze({ name: $('edName').value, ...first, extraDoolhoven,
       maxBlocks: parseInt($('edMax').value, 10), maxVars: parseInt($('edVars').value, 10), blocks, uitleg: $('edIntro').value,
-      wacht: parseInt($('edWait').value, 10) });
+      wacht: parseInt($('edWait').value, 10), invoer: $('edInput').value });
     const i = LEVELS.indexOf(edCurrent);
     if (i >= 0){ LEVELS[i] = m; storeCustom(); fillLevelSelect(); selectLevel(i); }
     else selectLevel(addMaze(m));

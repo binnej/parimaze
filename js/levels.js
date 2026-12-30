@@ -21,6 +21,18 @@ const waitSeconds = () => currentLevel?.wacht ?? MIN_SECONDS_BETWEEN_RUNS;
 //              'padVooruit', 'padLinks', 'padRechts'   (voorwaarden)
 //              'oplader'        (voorwaarde: de muis staat op een oplader)
 //              'niet'           (draait een voorwaarde om)
+//
+//  invoer (optioneel): waarmee de leerling in dit level programmeert.
+//    "invoer":"blokken"  enkel blokjes
+//    "invoer":"tekst"    enkel tekst
+//    Laat je 'invoer' weg, dan mag de leerling zelf kiezen.
+//
+//  extraDoolhoven (optioneel): meer doolhoven die met hetzelfde programma opgelost
+//  moeten worden. "grid" en "startDir" van het level zijn doolhof 1. Voorbeeld:
+//    "extraDoolhoven":[
+//      {"grid":[[0,0,0,0,0],[0,2,1,3,0],[0,0,0,0,0]],"startDir":"oost"},
+//      {"grid":[[0,0,0,0,0,0],[0,2,1,1,3,0],[0,0,0,0,0,0]],"startDir":"oost"}
+//    ]
 // ============================================================
 const LEVELS = [
   {"name":"Rechtdoor!","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,0,0,0,0,0,0]],"startDir":"oost","maxVars":0,"blocks":["vooruit","links","rechts"]},

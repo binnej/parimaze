@@ -166,17 +166,43 @@ codeView.addEventListener('keydown', e => {
   codeView.setRangeText(extra, codeView.selectionStart, codeView.selectionEnd, 'end');
   applyText();
 });
-codeBtn.addEventListener('click', () => {
-  codeView.hidden = !codeView.hidden;
-  codeBtn.setAttribute('aria-pressed', !codeView.hidden);
-  codeBtn.textContent = codeView.hidden ? '🐍 Tekstmodus' : '🧩 Terug naar blokken';
-  document.getElementById('textPane').hidden = codeView.hidden;
-  document.getElementById('blocklyDiv').inert = !codeView.hidden;
-  if (!codeView.hidden) setTimeout(() => codeView.focus());
+function setTextMode(on){
+  codeView.hidden = !on;
+  codeBtn.setAttribute('aria-pressed', on);
+  codeBtn.textContent = on ? '🧩 Terug naar blokken' : '🐍 Tekstmodus';
+  document.getElementById('textPane').hidden = !on;
+  document.getElementById('blocklyDiv').inert = on;
+  document.getElementById('blockHint').hidden = on;
   lastGen = null;
   setTextError('');
   updateCodeView();
+}
+let wantsText = false;   // eigen keuze van de leerling, voor levels zonder 'invoer'
+codeBtn.addEventListener('click', () => {
+  wantsText = codeView.hidden;
+  setTextMode(wantsText);
+  if (wantsText) setTimeout(() => codeView.focus());
 });
+
+// Zonder toolbox moet de leerling kunnen zien welke woorden in dit level mogen.
+const TEXT_WORDS = {
+  vooruit: ['step'], links: ['left'], rechts: ['right'],
+  herhaalKeer: ['repeat 3:'], herhaal: ['while …:'],
+  als: ['if …:'], alsAnders: ['if …:', 'else:'], alsAndersAls: ['if …:', 'elif …:', 'else:'],
+  padVooruit: ['path front'], padLinks: ['path left'], padRechts: ['path right'], oplader: ['charging'], niet: ['not'],
+  geheugenZet: ['geheugen1 = 0'], geheugenPlus: ['geheugen1 += 1'], geheugenMin: ['geheugen1 -= 1'], geheugen: ['geheugen1'],
+};
+// Stelt blokken of tekst in volgens het level. Wordt aangeroepen door loadLevel.
+function applyInputMode(){
+  const mode = currentLevel.invoer;
+  codeBtn.hidden = !!mode;
+  setTextMode(mode ? mode === 'tekst' : wantsText);
+  const hint = document.getElementById('textHint');
+  hint.hidden = mode !== 'tekst';
+  hint.textContent = 'Dit kun je hier typen: ' + [...new Set([...allowedBlocks(currentLevel)].flatMap(k => TEXT_WORDS[k]))].join('  |  ');
+  document.getElementById('subtitle').textContent =
+    `Stuur het figuurtje met ${mode === 'tekst' ? 'tekst' : mode === 'blokken' ? 'blokken' : 'blokken of tekst'} naar het doel.`;
+}
 
 // Bewaarvenster waar de browser dat kan, anders een gewone download.
 async function saveAs(blob, naam){
@@ -190,19 +216,17 @@ async function saveAs(blob, naam){
       console.error(e);
     }
   }
+  download(blob, naam);
+  return naam;
+}
+
+function download(blob, naam){
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = naam;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return naam;
 }
-
-exportBtn.addEventListener('click', () => {
-  if (textError){ showMessage('Verbeter eerst je tekst. ' + textError, 'error'); return; }
-  if (animTimer){
-    showMessage('Wacht tot het programma klaar is met uitvoeren.', 'info');
-    return;
-  }
+function makeExport(){
   const levelNr = Number(levelSelect.value);
   const status = simulate();
   const used = countBlocks();
@@ -221,8 +245,10 @@ exportBtn.addEventListener('click', () => {
       startDir: currentLevel.startDir,
       maxBlocks: currentLevel.maxBlocks || null,
       maxVars: currentLevel.maxVars,
+      invoer: currentLevel.invoer || null,   // null = blokken of tekst
       toegestaneBlokken: currentLevel.blocks || null,   // null = alle blokken
       tekening: mazeToAscii(currentLevel.grid),   // # muur, . pad, S start, F finish
+      extraDoolhoven: currentLevel.extraDoolhoven || null,
     },
     programma: {
       tekst: programToText(),
@@ -253,7 +279,16 @@ exportBtn.addEventListener('click', () => {
   const dataB64 = toBase64(JSON.stringify(payload));
   const file = { format: FORMAT_ID, versie: 2, data: dataB64, hash: sha256(HASH_SALT + dataB64) };
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-  saveAs(blob, `doolhof-level-${levelNr + 1}.json`).then(naam => {
+  return { blob, naam: `doolhof-level-${levelNr + 1}.json` };
+}
+exportBtn.addEventListener('click', () => {
+  if (textError){ showMessage('Verbeter eerst je tekst. ' + textError, 'error'); return; }
+  if (animTimer){
+    showMessage('Wacht tot het programma klaar is met uitvoeren.', 'info');
+    return;
+  }
+  const { blob, naam } = makeExport();
+  saveAs(blob, naam).then(naam => {
     if (!naam) return;
     resetView();
     showMessage('Programma gedownload als ' + naam + '.', 'info');

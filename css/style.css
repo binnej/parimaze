@@ -273,3 +273,9 @@
   #mazeSvg .usb-slot{ stroke:#22313F; stroke-width:2.5; stroke-linecap:round; }
   #mazeSvg .usb-grip{ stroke:#A8E8F8; stroke-width:2; stroke-linecap:round; }
   .bw #mazeSvg .usb-grip{ stroke:#FFFFFF; }
+  .maze-tabs{ justify-content:center; margin:10px 0; }
+  #mazeTabs[hidden]{ display:none; }
+  #doneDialog{ max-width:min(440px, 90vw); background:#1C2B3D; color:#E4EEF6; border:2px solid #2E9D6B; border-radius:12px; padding:20px 24px; text-align:center; }
+  #doneDialog::backdrop{ background:rgba(10,16,26,.65); }
+  #doneDialog h2{ margin:0 0 10px; font-family:'Space Grotesk', sans-serif; font-size:22px; }
+  #doneDialog .ed-row{ justify-content:center; }

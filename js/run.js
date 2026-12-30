@@ -13,7 +13,7 @@ function makeProgram(){
   const code = 'const mem = {};\n' + (Blockly.JavaScript.blockToCode(findStart()) || '');   // enkel wat aan start hangt
   simState = { row: startRow, col: startCol, dir: startDirNum };
   actions = [];
-  crumbsLeft = new Set(currentLevel.grid.flatMap((row, r) => row.map((v, c) => v === 4 ? r + ',' + c : null)).filter(Boolean));
+  crumbsLeft = new Set(curGrid.flatMap((row, r) => row.map((v, c) => v === 4 ? r + ',' + c : null)).filter(Boolean));
   steps = 0; idle = 0; reachedGoal = false; crashed = false;
   const fn = new GeneratorFunction('moveForward','turnLeft','turnRight','pathForward','pathLeft','pathRight','onCharger','loopCheck', code);
   return fn(moveForward, turnLeft, turnRight, pathForward, pathLeft, pathRight, onCharger, loopCheck);
@@ -21,20 +21,29 @@ function makeProgram(){
 
 // Rekent het programma in één keer door (zonder animatie), met stappenlimiet. Geeft 'ok', 'limit' of 'error'.
 function simulate(){
+  const keep = [curGrid, startRow, startCol, startDirNum];
+  let total = 0, solved = false;
   limitOn = true;
   try {
-    const prog = makeProgram();
-    let n = 0;
-    while (!prog.next().done) if (++n > MAX_ACTIONS) throw new MazeLimit();
+    for (const m of mazesOf(currentLevel)){
+      useMaze(m);
+      const prog = makeProgram();
+      let n = 0;
+      while (!prog.next().done) if (++n > MAX_ACTIONS) throw new MazeLimit();
+      total += steps;
+      solved = isSolved();
+      if (!solved) break;
+    }
   } catch (e){
-    if (e instanceof MazeStop) return 'ok';   // gebotst, dus niet opgelost
+    total += steps;
+    solved = false;
     if (e instanceof MazeLimit) return 'limit';
-    console.error(e);
-    return 'error';
+    if (!(e instanceof MazeStop)){ console.error(e); return 'error'; }   // MazeStop: gebotst, dus niet opgelost
   } finally {
     limitOn = false;
+    steps = total; reachedGoal = solved;
+    [curGrid, startRow, startCol, startDirNum] = keep;
   }
-  reachedGoal = isSolved();
   return 'ok';
 }
 
@@ -152,8 +161,17 @@ function runCode(){
   unlockAudio();
   recordRunStart();
   setRunning(true);
-  let hinted = false;
+  let hinted = false, pause = 0;
+  const count = mazesOf(currentLevel).length;
   currentTick = () => {
+    if (pause){   // even wachten, dan hetzelfde programma in het volgende doolhof
+      if (--pause) return;
+      showMaze(mazeNr + 1);
+      lastPos = { row: startRow, col: startCol };
+      hideMessage();
+      prog = makeProgram();
+      return;
+    }
     let finished = false, problem = null;
     try { finished = prog.next().done; }
     catch (e){
@@ -171,16 +189,27 @@ function runCode(){
       }
       return;
     }
+    if (!problem && isSolved() && mazeNr < count - 1){
+      pause = Math.ceil(1200 / stepDelay());
+      showMessage(`Doolhof ${mazeNr + 1} is gelukt! Nu doolhof ${mazeNr + 2}...`, 'success');
+      playSound('charge');
+      return;
+    }
     clearInterval(animTimer);
     animTimer = null;
     recordRunEnd();
     setRunning(false);
-    if (problem === 'stuck') showMessage('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
-    else if (problem === 'error') showMessage('Er ging iets mis in je programma.', 'error');
-    else if ((reachedGoal = isSolved())){ showMessage('De robotmuis hangt aan de oplader! 🔋', 'success'); recordGoal(); startDance(); playSound('charge'); }
-    else if (!crashed && crumbsLeft.size) showMessage(`Er liggen nog ${crumbsLeft.size} kruimeltje(s). Pik ze allemaal op en eindig bij de oplader.`, 'info');
-    else if (crashed) showMessage('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
-    else showMessage('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');
+    const where = count > 1 ? `Doolhof ${mazeNr + 1}: ` : '';
+    const say = (text, type) => showMessage(where + text, type);
+    if (problem === 'stuck') say('Je lus doet niets: er gebeurt geen enkele stap. Zit er een blok in de lus dat het figuurtje laat bewegen?', 'error');
+    else if (problem === 'error') say('Er ging iets mis in je programma.', 'error');
+    else if ((reachedGoal = isSolved())){
+      showMessage(count > 1 ? `Alle ${count} doolhoven zijn gelukt! 🔋` : 'De robotmuis hangt aan de oplader! 🔋', 'success');
+      recordGoal(); startDance(); playSound('charge'); showDoneSoon();
+    }
+    else if (!crashed && crumbsLeft.size) say(`Er liggen nog ${crumbsLeft.size} kruimeltje(s). Pik ze allemaal op en eindig bij de oplader.`, 'info');
+    else if (crashed) say('Je bent tegen een muur gebotst. Probeer opnieuw.', 'error');
+    else say('Het doel is nog niet bereikt. Probeer opnieuw.', 'info');
   };
   animTimer = setInterval(currentTick, stepDelay());
 }
@@ -201,13 +230,10 @@ function resetView(){
   if (animTimer){ clearInterval(animTimer); animTimer = null; recordRunEnd(); }
   setRunning(false);
   hideMessage();
-  stopDance();
-  document.getElementById('footprints').innerHTML = '';
-  footKeys.clear();
-  svg.querySelectorAll('.crumb').forEach(el => el.removeAttribute('display'));
+  hideDone();
+  shots = [];
+  setMaze(0);
   lastPos = { row: startRow, col: startCol };
-  placePegman(startRow, startCol, startDirNum);
-
 }
 
 // ---------- Meerdere blokken selecteren, kopiëren en plakken ----------
@@ -301,21 +327,17 @@ window.addEventListener('keydown', e => {
 
 // ---------- Level laden ----------
 function loadLevel(index){
+  saveWork();
   fillLevelSelect(index);
   lastGen = null;
   currentLevel = LEVELS[index];
-  const start = findMarker(2);
-  const finish = findMarker(3);
-  if (!start || !finish){
+  if (!mazesOf(currentLevel).every(m => [2, 3].every(v => m.grid.flat().includes(v)))){
     alert('Dit level mist een startpositie (2) of finish (3) in het grid.');
     return;
   }
   const onbekend = (currentLevel.blocks || []).filter(k => !(k in TOOLBOX_BLOCKS));
   if (onbekend.length) alert('Dit level noemt onbekende blokken in "blocks": ' + onbekend.join(', '));
-  startRow = start.r; startCol = start.c;
-  startDirNum = DIR[currentLevel.startDir] ?? 1;
 
-  buildMazeSvg();
   resetView();
 
   if (workspace) workspace.dispose();
@@ -334,15 +356,18 @@ function loadLevel(index){
   ws.isCapacityAvailable = types => Object.entries(types).reduce((n, [t, c]) => n + (t === 'math_number' ? 0 : c), 0) <= ws.remainingCapacity();
   selected.clear();
   ensureStart();
+  loadedKey = levelKey();
+  restoreBlocks();
   workspace.addChangeListener(updateBlockCount);
   workspace.addChangeListener(updateRunBtn);
   workspace.addChangeListener(noteFirstBlock);
   workspace.addChangeListener(lockIfMutators);
-  workspace.addChangeListener(e => { if (!e.isUiEvent) updateCodeView(); });
+  workspace.addChangeListener(e => { if (!e.isUiEvent){ updateCodeView(); saveWork(); } });
   updateBlockCount();
   updateRunCount();
   updateRunBtn();   // elk level heeft zijn eigen wachttijd
-  updateCodeView();
+  applyInputMode();   // blokken, tekst of vrije keuze
+  restoreText();
   showIntro(true);
 }
 
