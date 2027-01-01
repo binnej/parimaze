@@ -24,6 +24,7 @@ html body.print-page{ background:#FFF; color:#000; max-width:800px; min-height:0
 .print-page #printBlocks{ position:static; height:auto; overflow:visible; }
 .print-page #printBlocks svg.blocklySvg{ position:static; display:block; max-width:100%; height:auto; max-height:23cm; background:#FFF !important; overflow:visible; }
 #printBlocks .blocklyPath{ fill:#FFF !important; stroke:#000 !important; stroke-width:1.5px !important; }
+#printBlocks .nestblok > .blocklyPath{ fill:#E5E5E5 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 #printBlocks .blocklyPathLight, #printBlocks .blocklyPathDark{ display:none; }
 #printBlocks rect{ fill:#FFF !important; stroke:#777 !important; }
 #printBlocks text{ fill:#000 !important; }

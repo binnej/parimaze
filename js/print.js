@@ -18,7 +18,13 @@ function sheetMazes(){
 function sheetBlocks(){
   const box = workspace.getBlocksBoundingBox(), pad = 10;
   const w = box.right - box.left + 2*pad, h = box.bottom - box.top + 2*pad;
+  // blokken waarin je kan nesten (herhaal, als) krijgen een klasse voor de grijze achtergrond
+  const nest = workspace.getAllBlocks(false)
+    .filter(b => b.inputList.some(i => i.connection && i.connection.type === Blockly.NEXT_STATEMENT))
+    .map(b => b.getSvgRoot());
+  nest.forEach(el => el.classList.add('nestblok'));
   const blocks = workspace.getCanvas().cloneNode(true);
+  nest.forEach(el => el.classList.remove('nestblok'));
   blocks.removeAttribute('transform');
   blocks.querySelectorAll('.blocklySelected').forEach(el => el.classList.remove('blocklySelected'));
   const out = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
