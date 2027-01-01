@@ -49,7 +49,7 @@ function simulate(){
 
 // Tempo: slider 0..100 loopt logaritmisch van 0,1 s tot 5 s per stap.
 let currentTick = null;
-function stepDelay(){ return Math.round(100 * Math.pow(50, speedSlider.value / 100)); }
+function stepDelay(){ return Math.round(50 * Math.pow(100, speedSlider.value / 100)); }
 function updateSpeed(){
   speedLabel.textContent = (stepDelay() / 1000).toFixed(2).replace('.', ',') + ' s/stap';
   if (animTimer){   // direct toepassen terwijl het programma loopt

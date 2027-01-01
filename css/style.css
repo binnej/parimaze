@@ -127,7 +127,7 @@
     background:var(--amber);
     color:var(--ink);
     cursor:pointer;
-    transition:transform 0.08s ease;
+    transition:transform 0.05s ease;
   }
   button:hover{ transform:translateY(-1px); }
   button:active{ transform:translateY(0); }

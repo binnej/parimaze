@@ -279,7 +279,7 @@ function makeExport(){
   const dataB64 = toBase64(JSON.stringify(payload));
   const file = { format: FORMAT_ID, versie: 2, data: dataB64, hash: sha256(HASH_SALT + dataB64) };
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-  return { blob, naam: `doolhof-level-${levelNr + 1}.json` };
+  return { blob, naam: `hoofdstuk_${chapterOf(levelNr) + 1}_${currentLevel.name.trim().replace(/[\s\\/:*?"<>|]+/g, '_')}.json` };
 }
 exportBtn.addEventListener('click', () => {
   if (textError){ showMessage('Verbeter eerst je tekst. ' + textError, 'error'); return; }
