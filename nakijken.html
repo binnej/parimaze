@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PariMaze — nakijken</title>
+<style>
+:root{--cream:#F7F5EF;--ink:#1D2B4F;--line:#E3DFD3;--ok:#2E7D4F;--ok-bg:#E2F2E8;--bad:#A8321F;--bad-bg:#FBE4E0;--warn:#8A5A10;--warn-bg:#FDF0D5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{padding:20px 28px 14px;border-bottom:2px solid var(--ink)}
+h1{margin:0;font-size:28px} header p{margin:2px 0 0;color:#4A5578}
+main{padding:20px 28px}
+#drop{display:block;border:2px dashed var(--ink);border-radius:12px;padding:34px;text-align:center;background:#fff;cursor:pointer}
+#drop.over{background:var(--warn-bg)}
+button{font:inherit;font-weight:600;border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer}
+button.sec{background:#fff;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+fieldset{border:1px solid var(--line);border-radius:10px;background:#fff;margin:14px 0}
+fieldset label{margin-right:16px;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;background:#fff;min-width:50%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#EEEBE0}
+td button{width:100%;min-width:130px;text-align:left;border:0;border-radius:6px;font-weight:500;color:var(--ink)}
+td button.ok{background:var(--ok-bg)} td button.bad{background:var(--bad-bg)} td button.warn{background:var(--warn-bg)}
+td small{display:block;font-weight:400;opacity:.8}
+.msg{background:var(--warn-bg);border-radius:8px;padding:8px 12px;margin:8px 0}
+dialog{width:min(1150px,96vw);max-height:94vh;border:2px solid var(--ink);border-radius:12px;padding:20px;color:var(--ink)}
+dialog h2{margin:0 0 6px}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.maze-wrap{background:#1C2B3D;border-radius:10px;padding:14px;text-align:center;overflow:auto}
+pre{background:#1A2838;color:#E4EEF6;border-radius:8px;padding:10px 0;overflow:auto;max-height:340px;margin:0}
+pre div{padding:0 12px;min-height:1.45em} pre div.now{background:#E8A33D;color:#1D2B4F}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:0} dt{color:#4A5578} dd{margin:0;overflow-wrap:anywhere}
+.flag{padding:3px 8px;border-radius:6px;margin:3px 0} .flag.bad{background:var(--bad-bg)} .flag.warn{background:var(--warn-bg)}
+#mazeSvg .wall{ fill:#223245; stroke:#31485F; stroke-width:1; }
+#mazeSvg .floor{ fill:#E3EBF1; stroke:#B7C7D4; stroke-width:1; }
+#mazeSvg .floor.start{ stroke:#27D3F5; stroke-width:2.5; filter:drop-shadow(0 0 3px #27D3F5); }
+#mazeSvg .floor.finish{ stroke:#F5A524; stroke-width:2.5; filter:drop-shadow(0 0 3px #F5A524); }
+#mazeSvg .foot{ fill:none; stroke:#1594B0; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+#mazeSvg .m-body{ fill:#EEF4F9; stroke:#22313F; stroke-width:2; stroke-linejoin:round; }
+#mazeSvg .m-ear{ fill:#FFFFFF; stroke:#22313F; stroke-width:2; }
+#mazeSvg .m-ear-in{ fill:#27D3F5; }
+#mazeSvg .m-wheel{ fill:#22313F; }
+#mazeSvg .m-tail{ fill:none; stroke:#22313F; stroke-width:2; stroke-linecap:round; }
+#mazeSvg .m-whisker{ stroke:#22313F; stroke-width:1; stroke-linecap:round; }
+#mazeSvg .m-eye{ fill:#27D3F5; stroke:#22313F; stroke-width:1.5; }
+#mazeSvg .m-nose{ fill:#E8604C; stroke:#22313F; stroke-width:1; }
+#mazeSvg .m-arrow{ fill:#1594B0; }
+#mazeSvg .usb-cable{ fill:none; stroke:#22313F; stroke-width:4; stroke-linecap:round; }
+#mazeSvg .usb-metal{ fill:#C5D2DD; stroke:#22313F; stroke-width:1.5; }
+#mazeSvg .usb-hole{ fill:#22313F; }
+#mazeSvg .usb-body{ fill:#1594B0; stroke:#22313F; stroke-width:2; }
+#mazeSvg .floor.finish{ stroke:#1594B0; filter:drop-shadow(0 0 3px #27D3F5); }
+#mazeSvg .crumb{ fill:#C68A45; stroke:#6E4518; stroke-width:1; }
+#mazeSvg .usb-slot{ stroke:#22313F; stroke-width:2.5; stroke-linecap:round; }
+#mazeSvg .usb-grip{ stroke:#A8E8F8; stroke-width:2; stroke-linecap:round; }
+#mazeSvg{max-width:100%;height:auto;max-height:62vh}
+</style>
+</head>
+<body>
+<header>
+  <h1>PariMaze nakijken</h1>
+  <p>Alles gebeurt in je browser. Er worden geen leerlinggegevens verstuurd.</p>
+</header>
+<main>
+  <label id="drop">📦 <b>Sleep de zip van Smartschool hierheen</b> of klik om te kiezen
+    <input type="file" id="file" accept=".zip" hidden></label>
+  <p id="status" role="status"></p>
+  <div id="results" hidden>
+    <fieldset id="required"><legend>Verplichte oefeningen</legend></fieldset>
+    <div class="row" id="classTabs"></div>
+    <p id="summary"></p>
+    <div class="scroll"><table id="grid"></table></div>
+    <div id="loose"></div>
+    <div class="row"><button id="excel">⬇ Overzicht naar Excel</button></div>
+  </div>
+</main>
+<dialog id="detail">
+  <div class="row" style="justify-content:space-between;margin-top:0"><h2 id="dTitle"></h2><button class="sec" id="dClose">Sluiten</button></div>
+  <div id="dBody"></div>
+</dialog>
+<script src="js/levels.js" onerror="this.remove()"></script>
+<script>const EMBEDDED_LEVELS = [{"name":"Rechtdoor!","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,0,0,0,0,0,0]],"startDir":"oost","maxVars":0,"blocks":["vooruit","links","rechts"]},{"name":"Bochtje","grid":[[0,0,0,0,0],[0,0,0,3,0],[0,0,0,1,0],[0,2,1,1,0],[0,0,0,0,0]],"startDir":"oost","maxBlocks":5,"maxVars":0,"blocks":["vooruit","links","rechts"]},{"name":"Draaien maar","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,0,0,0,0,0,0]],"startDir":"west","maxBlocks":6,"maxVars":0,"blocks":["vooruit","links","rechts"]},{"name":"Jammie!","grid":[[0,0,0,0,0,0,0],[0,2,1,1,1,3,0],[0,1,1,1,1,1,0],[0,1,1,4,1,4,0],[0,1,1,1,1,1,0],[0,1,1,4,1,4,0],[0,0,0,0,0,0,0]],"uitleg":"Er liggen kruimels van koekjes op de grond in de refter! Pari mag dan wel een robot zijn, voor koekjes heeft ze een zwak hart. Rijd eerst over de koekjes. Pas daarna mag je naar het laadstation.","startDir":"oost","maxBlocks":20,"maxVars":0,"blocks":["vooruit","links","rechts"]},{"name":"Pari Party","grid":[[0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,2,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,3,0],[0,0,0,0,0,0,0,0,0,0]],"uitleg":"Zo tijd voor ontspanning! Ondertussen is Pari terug opgeladen. Programmeer een dansje voor Pari! Je hoeft niet te eindigen bij de oplader. Maak er vooral een mooi dansje van!","startDir":"west","maxVars":0,"blocks":["vooruit","links","rechts"]},{"name":"Veel vooruit","grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,2,1,1,1,1,1,1,1,1,1,1,1,3,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"uitleg":"Pari moet nu 12 stapjes vooruit zetten. Help, moet ik dan 12 vooruit blokjes onder mekaar hangen? \nNee, je krijgt een nieuwe instructie: herhaal ... keer.  Alle blokjes die je erin plaatst worden ... keer herhaald.","startDir":"oost","maxBlocks":2,"maxVars":3,"blocks":["herhaalKeer","vooruit","links","rechts"]},{"name":"Hoekje om","grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,3,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"noord","maxBlocks":6,"maxVars":3,"blocks":["herhaalKeer","vooruit","links","rechts"]},{"name":"Slalom","grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,3,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"noord","maxBlocks":6,"maxVars":3,"blocks":["herhaalKeer","vooruit","links","rechts"]},{"name":"trapje op","grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,1,3],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,1,1,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],[0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,0,0,0,0,0,0],[0,0,1,1,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,0,0,0,0,0,0,0,0,0,0,0,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"uitleg":"Je kan meerdere blokjes in een herhaalblok zetten. Vind jij het patroon?","startDir":"noord","maxBlocks":15,"maxVars":3,"blocks":["herhaalKeer","vooruit","links","rechts"]},{"name":"Toertje","grid":[[0,0,0,0,0],[0,1,1,1,0],[0,1,0,1,0],[0,2,0,1,0],[0,0,0,3,0]],"startDir":"noord","maxBlocks":5,"maxVars":3,"blocks":["herhaalKeer","vooruit","links","rechts"]},{"name":"spiraal","grid":[[0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,4,0],[0,1,0,0,0,0,0,1,0],[0,1,0,3,1,1,0,1,0],[0,1,0,0,0,1,0,1,0],[0,1,1,1,1,1,0,1,0],[0,0,0,0,0,0,0,1,0],[0,2,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0]],"startDir":"oost","maxBlocks":15,"maxVars":3,"blocks":["vooruit","links","rechts","herhaal","oplader","als","alsAnders","padVooruit","padLinks","padRechts","niet"]},{"name":"simpel?","grid":[[0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,0],[0,0,0,1,0,0,0,0,0,0,0],[0,3,1,1,1,1,1,1,1,1,0],[0,0,1,0,0,1,0,1,0,1,0],[0,0,1,0,0,1,0,1,1,1,0],[0,0,1,0,0,1,0,0,0,1,0],[0,0,1,0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,0,0,1,0],[0,0,1,0,0,1,0,0,2,1,0],[0,0,0,0,0,0,0,0,0,0,0]],"startDir":"oost","maxBlocks":10,"maxVars":3,"blocks":["vooruit","links","rechts","herhaal","oplader","alsAnders","padVooruit","padLinks","padRechts","niet"]},{"name":"rond punt","grid":[[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,0],[0,2,1,1,1,1,1,0,0],[0,0,0,0,0,0,1,0,0],[0,1,1,3,0,0,1,1,0],[0,1,0,1,0,0,1,0,0],[0,1,0,1,0,0,1,0,0],[0,1,1,1,1,1,4,1,0],[0,0,0,0,0,0,0,0,0]],"startDir":"oost","maxBlocks":9,"maxVars":3,"blocks":["vooruit","links","rechts","herhaal","oplader","als","alsAnders","padVooruit","padLinks","padRechts","niet"]},{"name":"Gouden algoritme","grid":[[0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,0,0,3,0,0,1,0],[0,1,0,1,0,0,1,1,1,1,0],[0,1,1,1,0,0,0,1,0,0,0],[0,1,0,0,0,0,0,1,0,0,0],[0,1,0,0,1,0,0,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,1,0,0,0,0,1,0],[0,0,0,0,1,0,0,0,0,1,0],[0,2,1,1,1,1,1,0,0,1,0],[0,0,0,0,0,0,0,0,0,0,0]],"startDir":"oost","maxBlocks":15,"maxVars":3,"blocks":["vooruit","links","rechts","herhaal","oplader","alsAnders","padVooruit","padLinks","padRechts","niet"],"extraDoolhoven":[{"grid":[[0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,3,0],[0,1,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,1,0],[0,1,1,1,1,1,0,1,0],[0,0,0,0,0,0,0,1,0],[0,2,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0]],"startDir":"oost"},{"grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,0,3,1,1,1,1,1,1,0],[0,0,0,1,0,1,0,0,0,0,0,1,0,1,0],[0,1,1,1,0,1,1,1,1,1,0,1,0,1,0],[0,1,0,0,0,0,0,0,0,1,0,0,0,1,0],[0,1,1,1,0,1,1,1,0,1,1,1,0,1,0],[0,0,0,1,0,1,0,0,0,0,0,1,0,1,0],[0,1,1,1,0,1,1,1,1,1,1,1,0,1,0],[0,1,0,0,0,1,0,0,0,0,0,0,0,1,0],[0,1,0,1,0,1,0,1,1,1,0,1,1,1,0],[0,1,0,1,0,1,0,1,0,1,0,0,0,1,0],[0,1,0,1,0,1,0,1,0,1,0,1,1,1,0],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[0,2,0,1,1,1,1,1,0,1,1,1,0,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"noord"},{"grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1,0],[0,1,0,0,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,1,0],[0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0],[0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0],[0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0],[0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0],[0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0],[0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0],[0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,3,0,1,0,1,0],[0,1,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0],[0,1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0],[0,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0],[0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0],[0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0],[0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0],[0,2,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"noord"},{"grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0],[0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],[0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0],[0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,0],[0,1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0],[0,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,0],[0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0],[0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0],[0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0],[0,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0],[0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],[0,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0],[0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0,1,0],[0,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0],[0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0],[0,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0],[0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0],[0,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,0],[0,1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0],[0,1,1,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,0],[0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0],[0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0],[0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0],[0,1,0,1,1,1,0,1,1,1,0,3,0,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,0],[0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0],[0,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,0],[0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0],[0,2,1,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"oost"}]},{"name":"Doolhof met lussen","grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,0,1,0],[0,1,0,1,0,1,0,0,0,1,0,1,0,1,0],[0,1,1,1,0,1,0,1,1,1,0,1,0,1,0],[0,0,0,1,0,1,0,1,0,0,0,1,0,1,0],[0,1,1,1,0,3,0,1,0,1,1,1,0,1,0],[0,1,0,1,0,0,0,1,0,1,0,0,0,1,0],[0,1,0,1,1,1,1,1,0,1,1,1,0,1,0],[0,1,0,1,0,0,0,0,0,1,0,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,1,1,1,0],[0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],[0,2,1,1,1,1,0,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"startDir":"oost","maxBlocks":25,"maxVars":3,"blocks":["vooruit","links","rechts","herhaal","oplader","alsAnders","padVooruit","padLinks","padRechts","niet"]}];</script>
+<script>
+'use strict';
+// js/levels.js (als nakijken.html in de parimaze-map staat) gaat voor op de ingebouwde kopie.
+const OFFICIAL = typeof LEVELS !== 'undefined' ? LEVELS : EMBEDDED_LEVELS;
+const HASH_SALT = 'doolhof-v2', MAX_ACTIONS = 3000, MAX_LOOP_CHECKS = 5000, TILE = 46;
+const DIR = { noord:0, oost:1, zuid:2, west:3 }, DELTAS = [[-1,0],[0,1],[1,0],[0,-1]];
+const FREE_LEVELS = ['pariparty'];   // dansje: de oplader hoeft niet
+
+function sha256(msg){
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const K = [], H = [];
+  for (let n = 2, c = 0; c < 64; n++){
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0){ prime = false; break; }
+    if (!prime) continue;
+    if (c < 8) H[c] = Math.floor((Math.sqrt(n) % 1) * 4294967296);
+    K[c++] = Math.floor((Math.cbrt(n) % 1) * 4294967296);
+  }
+  const bytes = new TextEncoder().encode(msg);
+  const l = bytes.length;
+  const nBlocks = (l + 9 + 63) >> 6;
+  const buf = new Uint8Array(nBlocks * 64);
+  buf.set(bytes);
+  buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, Math.floor(l * 8 / 4294967296));
+  dv.setUint32(buf.length - 4, (l * 8) >>> 0);
+  const h = H.slice();
+  const w = new Array(64);
+  for (let blk = 0; blk < nBlocks; blk++){
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(blk * 64 + i * 4);
+    for (let i = 16; i < 64; i++){
+      const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++){
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    const v = [a, b, c, d, e, f, g, hh];
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + v[i]) | 0;
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+
+const $ = id => document.getElementById(id);
+function h(tag, props = {}, ...kids){
+  const el = document.createElement(tag);
+  Object.assign(el, props);
+  el.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return el;
+}
+const norm = s => String(s).normalize('NFD').toLowerCase().replace(/\.(json|pdf)$/, '')
+  .replace(/\s*\(\d+\)$/, '').replace(/^hoofdstuk[ _-]*\d+[ _-]*/, '').replace(/[^a-z0-9]/g, '');
+const coll = new Intl.Collator('nl', { numeric:true, sensitivity:'base' });
+
+// ---------- Zip lezen ----------
+async function inflate(bytes){
+  const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+function zipEntries(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let end = u8.length - 22;
+  while (end >= 0 && dv.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('Dit is geen geldig zip-bestand.');
+  const count = dv.getUint16(end + 10, true);
+  let p = dv.getUint32(end + 16, true);
+  if (count === 0xFFFF || p === 0xFFFFFFFF) throw new Error('Deze zip is te groot (ZIP64). Download per klas.');
+  const out = [];
+  for (let i = 0; i < count; i++){
+    const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true),
+      nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+    const raw = u8.subarray(p + 46, p + 46 + nl);
+    let name;
+    try { name = new TextDecoder('utf-8', { fatal:true }).decode(raw); }
+    catch { name = new TextDecoder('ibm866').decode(raw); }
+    p += 46 + nl + xl + cl;
+    out.push({ name: name.replace(/\\/g, '/'), async data(){
+      if (flags & 1) throw new Error('beveiligd met een wachtwoord');
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const bytes = u8.subarray(start, start + size);
+      if (method === 0) return bytes;
+      if (method === 8) return inflate(bytes);
+      throw new Error('onbekende compressie');
+    }});
+  }
+  return out;
+}
+
+// Map → klas en leerling. Een klasmap lijkt op 1A, 2Bb, 3WeWi...; anders tellen de twee bovenste niveaus.
+function locate(parts, dirCount){
+  let i = parts.slice(0, dirCount).findIndex(s => /^\d\s?[A-Za-z]{1,5}\d?$/.test(s.trim()));
+  if (i < 0) i = Math.max(0, dirCount - 2);
+  if (dirCount < i + 2) return null;
+  return { klas: parts[i].trim(), leerling: parts[i + 1].trim() };
+}
+
+async function readZip(buf){
+  const classes = new Map(), loose = [];
+  const student = w => {
+    if (!classes.has(w.klas)) classes.set(w.klas, new Map());
+    const m = classes.get(w.klas);
+    if (!m.has(w.leerling)) m.set(w.leerling, { name:w.leerling, files:[], other:[] });
+    return m.get(w.leerling);
+  };
+  async function walk(entries, prefix, depth){
+    for (const e of entries){
+      const isDir = e.name.endsWith('/');
+      const parts = [...prefix, ...e.name.split('/').filter(Boolean)];
+      const base = parts[parts.length - 1];
+      if (!base || parts.includes('__MACOSX') || base.startsWith('.')) continue;
+      const where = locate(parts, isDir ? parts.length : parts.length - 1);
+      if (isDir){ if (where) student(where); continue; }
+      const ext = (base.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
+      if (ext === 'zip' && depth < 2){
+        try { await walk(zipEntries((await e.data()).slice().buffer), where ? parts.slice(0, -1) : [...parts.slice(0, -1), base.slice(0, -4)], depth + 1); }
+        catch (err){ loose.push(parts.join('/') + ': ' + err.message); }
+        continue;
+      }
+      if (!where){ loose.push(parts.join('/') + ': staat niet in een leerlingmap'); continue; }
+      const s = student(where);
+      if (ext !== 'json' && ext !== 'pdf'){ s.other.push(base); continue; }
+      try {
+        const bytes = await e.data();
+        s.files.push({ name:base, ext, bytes });
+      } catch (err){ s.other.push(base + ' (' + err.message + ')'); }
+    }
+  }
+  await walk(zipEntries(buf), [], 0);
+  return { classes, loose };
+}
+
+// ---------- Programma uitvoeren (zelfde regels als js/maze.js en js/run.js) ----------
+const active = b => b && b.enabled !== false && !(b.disabledReasons?.length);
+const blockOf = input => input?.block && active(input.block) ? input.block : null;
+function startBlocks(werkblad){
+  const tops = [...(werkblad?.blocks?.blocks || [])].sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0));
+  const start = tops.find(b => b.type === 'maze_start');
+  return start ? [start.next?.block] : tops;   // oudere bestanden hebben geen startblok
+}
+function* chain(b){ for (; b; b = b.next?.block) if (active(b)) yield b; }
+
+class Crash extends Error {}
+class Limit extends Error {}
+// Voert het programma uit in één doolhof. frames = elke beweging, voor het afspelen.
+function runMaze(maze, werkblad){
+  const grid = maze.grid, crumbs = new Set();
+  let r, c, d = DIR[maze.startDir] ?? 1;
+  grid.forEach((row, y) => row.forEach((v, x) => { if (v === 2){ r = y; c = x; } if (v === 4) crumbs.add(y + ',' + x); }));
+  const frames = [{ r, c, d, type:'start' }], mem = {};
+  let steps = 0, idle = 0, loops = 0, status = 'ok';
+  const open = (y, x) => y >= 0 && x >= 0 && y < grid.length && x < grid[0].length && grid[y][x] !== 0;
+  const sense = k => { const [dr, dc] = DELTAS[(d + k) % 4]; return open(r + dr, c + dc); };
+  const tick = () => { idle = 0; if (++steps > MAX_ACTIONS) throw new Limit(); };
+  const check = () => { if (++idle > MAX_LOOP_CHECKS || ++loops > 200000) throw new Limit(); };
+  const num = input => {
+    const b = blockOf(input) || input?.shadow;
+    if (!b) return 0;
+    if (b.type === 'maze_mem_get') return mem[b.fields.VAR] || 0;
+    return Number(b.fields?.NUM) || 0;
+  };
+  const cond = b => {
+    if (!b) return false;
+    switch (b.type){
+      case 'maze_on_charger': return grid[r][c] === 3;
+      case 'maze_path_forward': return sense(0);
+      case 'maze_path_left': return sense(3);
+      case 'maze_path_right': return sense(1);
+      case 'logic_negate': { const x = blockOf(b.inputs?.BOOL); return x ? !cond(x) : false; }
+      default: return false;
+    }
+  };
+  function run(first, depth){
+    if (depth > 200) throw new Limit();
+    for (const b of chain(first)){
+      const i = b.inputs || {}, v = b.fields?.VAR, body = name => run(blockOf(i[name]), depth + 1);
+      switch (b.type){
+        case 'maze_move_forward': {
+          tick();
+          const [dr, dc] = DELTAS[d];
+          if (!open(r + dr, c + dc)){ frames.push({ r, c, d, type:'crash', id:b.id }); throw new Crash(); }
+          r += dr; c += dc; crumbs.delete(r + ',' + c);
+          frames.push({ r, c, d, type:'move', id:b.id });
+          break;
+        }
+        case 'maze_turn_left': tick(); d = (d + 3) % 4; frames.push({ r, c, d, type:'turn', id:b.id }); break;
+        case 'maze_turn_right': tick(); d = (d + 1) % 4; frames.push({ r, c, d, type:'turn', id:b.id }); break;
+        case 'maze_mem_set': mem[v] = num(i.VALUE); break;
+        case 'maze_mem_add': mem[v] = (mem[v] || 0) + 1; break;
+        case 'maze_mem_sub': mem[v] = (mem[v] || 0) - 1; break;
+        case 'maze_repeat_times':
+          for (let n = Math.floor(num(i.TIMES)); n > 0; n--){ check(); body('DO'); }
+          break;
+        case 'maze_repeat_while':
+          for (;;){ check(); if (!cond(blockOf(i.COND))) break; body('DO'); }
+          break;
+        case 'controls_if': {
+          const n = b.extraState?.elseIfCount || 0;
+          let done = false;
+          for (let k = 0; k <= n && !done; k++) if (cond(blockOf(i['IF' + k]))){ body('DO' + k); done = true; }
+          if (!done && b.extraState?.hasElse) body('ELSE');
+          break;
+        }
+        default: status = 'unknown';
+      }
+    }
+  }
+  try { startBlocks(werkblad).forEach(b => run(b, 0)); }
+  catch (e){
+    if (e instanceof Crash) status = 'crash';
+    else if (e instanceof Limit) status = 'limit';
+    else throw e;
+  }
+  const solved = status === 'ok' && !crumbs.size && grid[r][c] === 3;
+  return { frames, status, solved, steps, crumbsLeft: crumbs.size };
+}
+
+// Het programma als tekstregels, met per regel het blok (om mee te lichten bij het afspelen).
+function programLines(werkblad){
+  const out = [];
+  const COND = { maze_path_forward:'pad recht vooruit?', maze_path_left:'pad naar links?', maze_path_right:'pad naar rechts?', maze_on_charger:'oplader?' };
+  const cond = b => !b ? '(geen voorwaarde)' : b.type === 'logic_negate' ? 'niet ' + cond(blockOf(b.inputs?.BOOL)) : COND[b.type] || b.type;
+  const val = input => { const b = blockOf(input) || input?.shadow; return !b ? '0' : b.type === 'maze_mem_get' ? 'geheugen' + b.fields.VAR : String(b.fields?.NUM ?? 0); };
+  function walk(first, depth){
+    if (depth > 30) return;
+    for (const b of chain(first)){
+      const i = b.inputs || {}, m = 'geheugen' + b.fields?.VAR;
+      const line = t => out.push({ id:b.id, text:'    '.repeat(depth) + t });
+      const body = name => walk(blockOf(i[name]), depth + 1);
+      const simple = { maze_move_forward:'ga vooruit', maze_turn_left:'draai links', maze_turn_right:'draai rechts' }[b.type];
+      if (simple) line(simple);
+      else if (b.type === 'maze_mem_set') line('zet ' + m + ' op ' + val(i.VALUE));
+      else if (b.type === 'maze_mem_add') line('verhoog ' + m + ' met 1');
+      else if (b.type === 'maze_mem_sub') line('verlaag ' + m + ' met 1');
+      else if (b.type === 'maze_repeat_times'){ line('herhaal ' + val(i.TIMES) + ' keer:'); body('DO'); }
+      else if (b.type === 'maze_repeat_while'){ line('herhaal zolang ' + cond(blockOf(i.COND)) + ':'); body('DO'); }
+      else if (b.type === 'controls_if'){
+        for (let k = 0; k <= (b.extraState?.elseIfCount || 0); k++){ line((k ? 'anders als ' : 'als ') + cond(blockOf(i['IF' + k])) + ':'); body('DO' + k); }
+        if (b.extraState?.hasElse){ line('anders:'); body('ELSE'); }
+      } else line('(onbekend blok: ' + b.type + ')');
+    }
+  }
+  startBlocks(werkblad).forEach(b => walk(b, 0));
+  return out;
+}
+function allBlocks(werkblad){
+  const out = [];
+  const walk = b => { for (; b; b = b.next?.block){ out.push(b); Object.values(b.inputs || {}).forEach(i => walk(i.block)); } };
+  (werkblad?.blocks?.blocks || []).forEach(walk);
+  return out.filter(b => b.type !== 'maze_start');
+}
+const BLOCK_KEY = { maze_move_forward:'vooruit', maze_turn_left:'links', maze_turn_right:'rechts', maze_repeat_times:'herhaalKeer',
+  maze_mem_set:'geheugenZet', maze_mem_add:'geheugenPlus', maze_mem_sub:'geheugenMin', maze_mem_get:'geheugen', maze_repeat_while:'herhaal',
+  maze_on_charger:'oplader', maze_path_forward:'padVooruit', maze_path_left:'padLinks', maze_path_right:'padRechts', logic_negate:'niet' };
+function forbidden(blocks, allowed){
+  if (!allowed) return false;
+  return blocks.some(b => {
+    if (b.type !== 'controls_if') return !allowed.includes(BLOCK_KEY[b.type]);
+    if (allowed.includes('alsAndersAls')) return false;
+    return !!b.extraState?.elseIfCount || !allowed.includes(b.extraState?.hasElse ? 'alsAnders' : 'als');
+  });
+}
+
+// ---------- Eén JSON-bestand beoordelen ----------
+const mazesOf = l => [l, ...(l.extraDoolhoven || l.extra || [])];
+const mazeSig = l => JSON.stringify(mazesOf(l).map(m => [m.grid, m.startDir]));
+const validGrid = g => Array.isArray(g) && g.length > 0 && g.length <= 60 && g.every(r => Array.isArray(r) && r.length === g[0].length && r.length <= 60 && r.every(v => [0,1,2,3,4].includes(v)))
+  && g.flat().filter(v => v === 2).length === 1;
+
+function judge(file){
+  const res = { file:file.name, flags:[], payload:null };
+  const flag = (level, text) => res.flags.push({ level, text });
+  try {
+    const outer = JSON.parse(new TextDecoder().decode(file.bytes).replace(/^\uFEFF/, ''));
+    if (outer.format !== 'doolhof-programma' || typeof outer.data !== 'string') throw new Error('geen doolhofprogramma');
+    if (outer.hash !== sha256(HASH_SALT + outer.data)) flag('bad', 'Bestand is na het downloaden aangepast (hash klopt niet)');
+    const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(outer.data), ch => ch.charCodeAt(0))));
+    const official = OFFICIAL.find(l => l.name === p.levelNaam);
+    const given = { grid:p.doolhof.grid, startDir:p.doolhof.startDir, extra:p.doolhof.extraDoolhoven };
+    if (!mazesOf(given).every(m => validGrid(m.grid))) throw new Error('ongeldig doolhof in het bestand');
+    const level = official || given;
+    if (official && mazeSig(official) !== mazeSig(given)) flag('bad', 'Ingeleverd doolhof wijkt af van het echte level (het echte level is gebruikt)');
+    const blocks = allBlocks(p.programma.werkblad);
+    const maxBlocks = official ? official.maxBlocks : p.doolhof.maxBlocks;
+    const allowed = official ? official.blocks : p.doolhof.toegestaneBlokken;
+    if (maxBlocks && blocks.filter(active).length > maxBlocks) flag('bad', `Te veel blokken: ${blocks.filter(active).length} van max. ${maxBlocks}`);
+    if (forbidden(blocks, allowed)) flag('bad', 'Gebruikt blokken die in dit level niet mogen');
+
+    const runs = [];
+    for (const m of mazesOf(level)){
+      const run = runMaze(m, p.programma.werkblad);
+      runs.push({ maze:m, ...run });
+      if (!run.solved && !FREE_LEVELS.includes(norm(p.levelNaam))) break;
+    }
+    const last = runs[runs.length - 1], free = FREE_LEVELS.includes(norm(p.levelNaam));
+    const solved = free ? runs.every(x => x.status === 'ok') && blocks.length > 0 : runs.length === mazesOf(level).length && last.solved;
+    const why = solved ? '' : last.status === 'crash' ? 'botst tegen een muur' : last.status === 'limit' ? 'oneindige of te lange lus'
+      : last.status === 'unknown' ? 'onbekend blok' : free ? 'leeg programma' : last.crumbsLeft ? 'niet alle kruimeltjes opgeraapt' : 'stopt niet op de oplader';
+    if (p.uitvoeringen?.tellerBetrouwbaar === false) flag('warn', 'Teller van uitvoeringen is gemanipuleerd of beschadigd');
+    if (!free && p.resultaat && !!p.resultaat.geslaagd !== solved) flag('warn', 'Resultaat in het bestand verschilt van de controle hier');
+    Object.assign(res, { payload:p, name:String(p.levelNaam), runs, solved, why, free, blocks:blocks.filter(active).length,
+      custom:!official, sig:mazeSig(given), lines:programLines(p.programma.werkblad),
+      attempts:p.uitvoeringen?.ditLevel ?? null,
+      seconds:p.uitvoeringen?.duurSindsEersteBlokSeconden ?? p.uitvoeringen?.duurLevelSeconden ?? null,
+      steps:runs.reduce((n, x) => n + x.steps, 0) });
+  } catch (e){ res.error = 'JSON onleesbaar: ' + e.message; }
+  return res;
+}
+
+// ---------- Alles samenbrengen ----------
+let data = null, currentClass = null, required = new Set();
+const tries = n => n === 1 ? '1 poging' : (n ?? '?') + ' pogingen';
+const fmtTime = s => typeof s !== 'number' ? 'tijd onbekend' : s < 60 ? s + ' s' : s < 3600 ? `${Math.floor(s/60)} min ${s%60} s` : `${Math.floor(s/3600)} u ${Math.floor(s%3600/60)} min`;
+
+function analyse({ classes, loose }){
+  const exercises = new Map();   // sleutel → { name, order }
+  const add = name => {
+    const key = norm(name) || String(name);
+    if (!exercises.has(key)){
+      const i = OFFICIAL.findIndex(l => norm(l.name) === key);
+      exercises.set(key, { key, name: i < 0 ? name : OFFICIAL[i].name, order: i < 0 ? 1e6 : i });
+    }
+    return key;
+  };
+  const students = [...classes.values()].flatMap(m => [...m.values()]);
+  for (const s of students){
+    s.ex = new Map();
+    const slot = key => { if (!s.ex.has(key)) s.ex.set(key, { json:[], pdf:[] }); return s.ex.get(key); };
+    for (const f of s.files.filter(f => f.ext === 'json')){
+      const j = judge(f);
+      slot(add(j.error ? f.name.replace(/\.json$/i, '').replace(/^hoofdstuk_\d+_/i, '') : j.name)).json.push(j);
+    }
+  }
+  for (const s of students) for (const f of s.files.filter(f => f.ext === 'pdf')){
+    let key = norm(f.name);
+    if (!exercises.has(key)){
+      const i = OFFICIAL.findIndex(l => norm(l.name) === key);
+      if (i >= 0) add(OFFICIAL[i].name);
+      else { s.other.push(f.name + ' (PDF, geen oefening herkend)'); continue; }
+    }
+    if (!s.ex.has(key)) s.ex.set(key, { json:[], pdf:[] });
+    s.ex.get(key).pdf.push(f);
+  }
+  // Meerdere JSON's voor dezelfde oefening: het laatst gedownloade telt.
+  for (const s of students) for (const e of s.ex.values()){
+    e.json.sort((a, b) => String(b.payload?.tijdstip || '').localeCompare(String(a.payload?.tijdstip || '')));
+    if (e.json.length > 1) e.json[0].flags.push({ level:'warn', text:`${e.json.length} JSON-bestanden; het nieuwste telt` });
+  }
+  // Eigen doolhoven: wie een andere versie heeft dan de meerderheid krijgt een opmerking.
+  for (const key of exercises.keys()){
+    const own = students.map(s => s.ex.get(key)?.json[0]).filter(j => j?.custom && !j.error);
+    const count = {};
+    own.forEach(j => count[j.sig] = (count[j.sig] || 0) + 1);
+    const common = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    own.filter(j => j.sig !== common).forEach(j => j.flags.push({ level:'bad', text:'Doolhof is anders dan bij de meeste leerlingen' }));
+  }
+  const list = [...exercises.values()].sort((a, b) => a.order - b.order || coll.compare(a.name, b.name));
+  return { classes, loose, exercises:list };
+}
+
+// Status van één leerling voor één oefening.
+function cell(s, ex){
+  const e = s.ex.get(ex.key), j = e?.json[0];
+  const out = { j, pdf: e?.pdf[0], notes:[], cls:'ok' };
+  if (!e){ out.cls = 'bad'; out.label = '✖ Niet ingediend'; out.complete = false; return out; }
+  out.complete = !!(j && out.pdf);
+  if (!j) out.notes.push('JSON ontbreekt');
+  if (!out.pdf) out.notes.push('PDF ontbreekt');
+  if (j?.error){ out.cls = 'bad'; out.complete = false; out.label = '✖ Onleesbaar'; out.notes.push(j.error); return out; }
+  if (!j){ out.cls = 'bad'; out.label = '✖ Alleen PDF'; return out; }
+  out.label = j.solved ? (j.free ? '✔ Dansje' : '✔ Geslaagd') : '✖ ' + j.why[0].toUpperCase() + j.why.slice(1);
+  out.notes.push(...j.flags.map(f => f.text));
+  if (!j.solved || j.flags.some(f => f.level === 'bad')) out.cls = 'bad';
+  else if (!out.complete || j.flags.length) out.cls = 'warn';
+  return out;
+}
+function studentStatus(s){
+  const need = data.exercises.filter(e => required.has(e.key));
+  const cells = need.map(e => cell(s, e));
+  return { total:need.length, complete:cells.filter(c => c.complete).length, solved:cells.filter(c => c.j?.solved).length };
+}
+const classNames = () => [...data.classes.keys()].sort(coll.compare);
+const studentsOf = k => [...data.classes.get(k).values()].sort((a, b) => coll.compare(a.name, b.name));
+
+function render(){
+  $('required').replaceChildren(h('legend', { textContent:'Verplichte oefeningen' }), ...data.exercises.map(ex => {
+    const box = h('input', { type:'checkbox', checked:required.has(ex.key) });
+    box.onchange = () => { box.checked ? required.add(ex.key) : required.delete(ex.key); render(); };
+    return h('label', {}, box, ' ' + ex.name);
+  }));
+  $('classTabs').replaceChildren(...classNames().map(k => h('button', { textContent:k, className: k === currentClass ? '' : 'sec', onclick:() => { currentClass = k; render(); } })));
+  const students = studentsOf(currentClass), need = data.exercises.filter(e => required.has(e.key));
+  const full = students.filter(s => { const t = studentStatus(s); return t.complete === t.total; }).length;
+  $('summary').textContent = `${currentClass}: ${full} van ${students.length} leerlingen hebben alles ingediend (JSON én PDF).`;
+  $('grid').replaceChildren(
+    h('thead', {}, h('tr', {}, h('th', { textContent:'Leerling' }), h('th', { textContent:'Ingediend' }), ...need.map(e => h('th', { textContent:e.name })))),
+    h('tbody', {}, ...students.map(s => {
+      const t = studentStatus(s);
+      return h('tr', {}, h('th', {}, s.name, s.other.length ? h('small', { textContent:'Ander bestand: ' + s.other.join(', ') }) : null),
+        h('td', { textContent:`${t.complete}/${t.total}` }),
+        ...need.map(ex => {
+          const c = cell(s, ex);
+          const info = c.j && !c.j.error ? `${tries(c.j.attempts)} · ${fmtTime(c.j.seconds)}` : '';
+          const extra = [!c.pdf && c.j ? 'PDF ontbreekt' : '', c.j?.flags?.length ? '⚠ opmerking' : ''].filter(Boolean).join(' · ');
+          return h('td', {}, h('button', { className:c.cls, disabled:!c.j && !c.pdf, onclick:() => openDetail(s, ex) },
+            c.label, h('small', { textContent:info }), h('small', { textContent:extra })));
+        }));
+    })));
+  $('loose').replaceChildren(...data.loose.map(t => h('div', { className:'msg', textContent:t })));
+}
+
+// ---------- Detailvenster met afspelen ----------
+let timer = null;
+const stop = () => { clearInterval(timer); timer = null; };
+function svgEl(tag, attrs){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function pegman(){
+  const u = (v) => (v*TILE).toFixed(2);
+  return `<g>
+    <path class="m-tail" d="M0,${u(0.30)} C${u(0.14)},${u(0.38)} ${u(-0.12)},${u(0.40)} ${u(0.05)},${u(0.48)}"/>
+    <rect class="m-wheel" x="${u(-0.30)}" y="${u(0.00)}" width="${u(0.10)}" height="${u(0.28)}" rx="${u(0.04)}"/>
+    <rect class="m-wheel" x="${u(0.20)}" y="${u(0.00)}" width="${u(0.10)}" height="${u(0.28)}" rx="${u(0.04)}"/>
+    <circle class="m-ear" cx="${u(-0.19)}" cy="${u(-0.12)}" r="${u(0.10)}"/>
+    <circle class="m-ear" cx="${u(0.19)}" cy="${u(-0.12)}" r="${u(0.10)}"/>
+    <circle class="m-ear-in" cx="${u(-0.19)}" cy="${u(-0.12)}" r="${u(0.045)}"/>
+    <circle class="m-ear-in" cx="${u(0.19)}" cy="${u(-0.12)}" r="${u(0.045)}"/>
+    <path class="m-body" d="M0,${u(-0.42)} C${u(0.12)},${u(-0.36)} ${u(0.21)},${u(-0.14)} ${u(0.21)},${u(0.08)} C${u(0.21)},${u(0.24)} ${u(0.11)},${u(0.32)} 0,${u(0.32)} C${u(-0.11)},${u(0.32)} ${u(-0.21)},${u(0.24)} ${u(-0.21)},${u(0.08)} C${u(-0.21)},${u(-0.14)} ${u(-0.12)},${u(-0.36)} 0,${u(-0.42)} Z"/>
+    <line class="m-whisker" x1="${u(0.04)}" y1="${u(-0.30)}" x2="${u(0.26)}" y2="${u(-0.36)}"/>
+    <line class="m-whisker" x1="${u(0.04)}" y1="${u(-0.26)}" x2="${u(0.26)}" y2="${u(-0.26)}"/>
+    <line class="m-whisker" x1="${u(-0.04)}" y1="${u(-0.30)}" x2="${u(-0.26)}" y2="${u(-0.36)}"/>
+    <line class="m-whisker" x1="${u(-0.04)}" y1="${u(-0.26)}" x2="${u(-0.26)}" y2="${u(-0.26)}"/>
+    <circle class="m-eye" cx="${u(-0.075)}" cy="${u(-0.19)}" r="${u(0.05)}"/>
+    <circle class="m-eye" cx="${u(0.075)}" cy="${u(-0.19)}" r="${u(0.05)}"/>
+    <circle class="m-nose" cx="0" cy="${u(-0.385)}" r="${u(0.04)}"/>
+    <polygon class="m-arrow" points="0,${u(-0.07)} ${u(0.09)},${u(0.07)} ${u(-0.09)},${u(0.07)}"/>
+  </g>`;
+
+}
+
+function drawMaze(grid){
+  const rows = grid.length, cols = grid[0].length;
+  const svg = svgEl('svg', { id:'mazeSvg', viewBox:`0 0 ${cols*TILE} ${rows*TILE}`, width:cols*TILE, height:rows*TILE });
+  grid.forEach((row, r) => row.forEach((v, c) => {
+    const x = c*TILE, y = r*TILE, p = v === 0 ? 0 : 2;
+    svg.append(svgEl('rect', { x:x+p, y:y+p, width:TILE-2*p, height:TILE-2*p, rx: v ? 5 : 0, class: v === 0 ? 'wall' : 'floor' + (v === 2 ? ' start' : v === 3 ? ' finish' : '') }));
+    const deco = (cls, html) => { const g = svgEl('g', { transform:`translate(${x} ${y}) scale(${TILE/40})`, class:cls }); g.innerHTML = html; g.dataset.cell = r + ',' + c; svg.append(g); };
+    if (v === 3) deco('usb', '<path class="usb-cable" d="M20 31 V38"/><rect class="usb-metal" x="13.5" y="4" width="13" height="16" rx="5"/><path class="usb-slot" d="M18 8.5 H22"/><rect class="usb-body" x="10" y="16" width="20" height="17" rx="7"/><path class="usb-grip" d="M16 27 H24"/>');
+    if (v === 4) deco('crumb', '<path d="M13 18 l6 -4 5 4 -3 6 -7 -1z"/><circle cx="27" cy="26" r="2.5"/><circle cx="14" cy="28" r="1.8"/>');
+  }));
+  const feet = svgEl('g', {}), mouse = svgEl('g', {});
+  mouse.innerHTML = pegman();
+  svg.append(feet, mouse);
+  return { svg, feet, mouse };
+}
+
+function player(j, pre){
+  let mazeNr = 0, pos = 0, view;
+  const wrap = h('div', { className:'maze-wrap' }), tabs = h('div', { className:'row' }), state = h('p', { role:'status' });
+  const play = h('button'), speed = h('input', { type:'range', min:1, max:20, value:5, ariaLabel:'Snelheid' });
+  const frames = () => j.runs[mazeNr].frames;
+  function show(n){
+    pos = Math.max(0, Math.min(n, frames().length - 1));
+    const f = frames()[pos], done = frames().slice(0, pos + 1);
+    view.mouse.setAttribute('transform', `translate(${f.c*TILE+TILE/2},${f.r*TILE+TILE/2}) rotate(${f.d*90})`);
+    view.feet.replaceChildren(...done.filter(x => x.type === 'move').map(x => svgEl('path', { d:'M-9,0 H9 M3,-6 L9,0 L3,6', class:'foot', transform:`translate(${x.c*TILE+TILE/2},${x.r*TILE+TILE/2}) rotate(${(x.d-1)*90})` })));
+    const seen = new Set(done.map(x => x.r + ',' + x.c));
+    view.svg.querySelectorAll('.crumb').forEach(g => g.style.display = seen.has(g.dataset.cell) ? 'none' : '');
+    pre.querySelectorAll('div').forEach(d => d.classList.toggle('now', !!f.id && d.dataset.id === f.id));
+    pre.querySelector('.now')?.scrollIntoView({ block:'nearest' });
+    const run = j.runs[mazeNr], end = pos === frames().length - 1;
+    state.textContent = `Stap ${pos} van ${frames().length - 1}` + (f.type === 'crash' ? ' · 💥 botst tegen de muur' : end && run.solved ? ' · 🔋 opgeladen' : end && run.status === 'limit' ? ' · afgebroken: lus stopt niet' : '');
+  }
+  function pause(){ stop(); play.textContent = '▶ Afspelen'; }
+  function start(){
+    if (pos >= frames().length - 1) show(0);
+    stop(); play.textContent = '⏸ Pauze';
+    timer = setInterval(() => { show(pos + 1); if (pos >= frames().length - 1) pause(); }, 1000 / speed.value);
+  }
+  function choose(k){
+    pause(); mazeNr = k; view = drawMaze(j.runs[k].maze.grid); wrap.replaceChildren(view.svg);
+    tabs.replaceChildren(...(j.runs.length > 1 ? j.runs.map((_, i) => h('button', { textContent:'Doolhof ' + (i+1), className: i === k ? '' : 'sec', onclick:() => choose(i) })) : []));
+    show(0);
+  }
+  play.onclick = () => timer ? pause() : start();
+  speed.oninput = () => { if (timer) start(); };
+  const el = h('div', {}, tabs, wrap, h('div', { className:'row' }, play,
+    h('button', { className:'sec', textContent:'⏮ Begin', onclick:() => { pause(); show(0); } }),
+    h('button', { className:'sec', textContent:'◀ Stap', onclick:() => { pause(); show(pos - 1); } }),
+    h('button', { className:'sec', textContent:'Stap ▶', onclick:() => { pause(); show(pos + 1); } }),
+    h('label', {}, 'Snelheid ', speed)), state);
+  choose(0);
+  return el;
+}
+
+// Alle velden uit het JSON-bestand, behalve het rooster en de ruwe blokken.
+function flatten(obj, prefix = '', out = []){
+  for (const [k, v] of Object.entries(obj || {})){
+    if (['grid', 'werkblad', 'tekening', 'extraDoolhoven', 'tekst'].includes(k)) continue;
+    const name = prefix + k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, name + ' › ', out);
+    else out.push([name, Array.isArray(v) ? v.join(', ') : /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toLocaleString('nl-BE') : String(v ?? '—')]);
+  }
+  return out;
+}
+function openDetail(s, ex){
+  stop();
+  const c = cell(s, ex), j = c.j;
+  $('dTitle').textContent = `${s.name} — ${ex.name}`;
+  const body = $('dBody');
+  body.replaceChildren(...c.notes.map(t => h('div', { className:'flag ' + (j?.flags?.find(f => f.text === t)?.level || 'warn'), textContent:t })));
+  if (c.pdf) body.append(h('div', { className:'row' }, h('button', { className:'sec', textContent:'📄 PDF openen', onclick:() => {
+    const url = URL.createObjectURL(new Blob([c.pdf.bytes], { type:'application/pdf' }));
+    window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } })));
+  $('detail').showModal();
+  if (!j || j.error) return;
+  const pre = h('pre', {}, ...(j.lines.length ? j.lines.map(l => { const d = h('div', { textContent:l.text }); d.dataset.id = l.id || ''; return d; }) : [h('div', { textContent:'(leeg programma)' })]));
+  body.append(h('p', {}, h('b', { textContent:c.label }), ` · ${tries(j.attempts)} · ${fmtTime(j.seconds)} · ${j.blocks} blokken · ${j.steps} stappen`));
+  body.append(h('div', { className:'cols' }, player(j, pre), h('div', {}, pre,
+    h('h3', { textContent:'Alle info uit het bestand' }),
+    h('dl', {}, ...[['bestand', j.file], ...flatten(j.payload)].flatMap(([k, v]) => [h('dt', { textContent:k }), h('dd', { textContent:v })])))));
+}
+$('dClose').onclick = () => $('detail').close();
+$('detail').addEventListener('close', stop);
+
+// ---------- Excel (.xlsx) ----------
+const CRC = Array.from({ length:256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = b => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const pack = (fields) => { const a = []; for (const [v, n] of fields) for (let i = 0; i < n; i++) a.push((v >>> (8*i)) & 255); return new Uint8Array(a); };
+  for (const [name, text] of files){
+    const n = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+    const common = [[20,2],[0x0800,2],[0,2],[0,2],[0x21,2],[crc,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    const local = pack([[0x04034b50,4], ...common]);
+    central.push(pack([[0x02014b50,4],[20,2], ...common, [0,2],[0,2],[0,2],[0,4],[offset,4]]), n);
+    parts.push(local, n, d);
+    offset += local.length + n.length + d.length;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0);
+  return new Blob([...parts, ...central, pack([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[offset,4],[0,2]])],
+    { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xml = s => String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g, '').replace(/[&<>"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
+const colName = i => (i >= 26 ? colName(Math.floor(i/26) - 1) : '') + String.fromCharCode(65 + i % 26);
+function makeXlsx(sheets){
+  const ns = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const sheetXml = rows => `${head}<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews>`
+    + `<cols>${rows[0].map((_, i) => `<col min="${i+1}" max="${i+1}" width="${Math.min(60, Math.max(8, ...rows.map(r => String(r[i] ?? '').length + 2)))}" customWidth="1"/>`).join('')}</cols><sheetData>`
+    + rows.map((r, y) => `<row r="${y+1}">` + r.map((v, x) => { const ref = colName(x) + (y+1), st = y ? '' : ' s="1"';
+        return typeof v === 'number' ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xml(v ?? '')}</t></is></c>`; }).join('') + '</row>').join('')
+    + `</sheetData><autoFilter ref="A1:${colName(rows[0].length-1)}${rows.length}"/></worksheet>`;
+  const rel = (id, type, target) => `<Relationship Id="rId${id}" Type="${ns}officeDocument/2006/relationships/${type}" Target="${target}"/>`;
+  const rels = list => `${head}<Relationships xmlns="${ns}package/2006/relationships">${list}</Relationships>`;
+  const type = (part, t) => `<Override PartName="${part}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${t}+xml"/>`;
+  return makeZip([
+    ['[Content_Types].xml', `${head}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+      + type('/xl/workbook.xml', 'sheet.main') + type('/xl/styles.xml', 'styles') + sheets.map((_, i) => type(`/xl/worksheets/sheet${i+1}.xml`, 'worksheet')).join('') + '</Types>'],
+    ['_rels/.rels', rels(rel(1, 'officeDocument', 'xl/workbook.xml'))],
+    ['xl/workbook.xml', `${head}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>`
+      + sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', rels(sheets.map((_, i) => rel(i+1, 'worksheet', `worksheets/sheet${i+1}.xml`)).join('') + rel(sheets.length+1, 'styles', 'styles.xml'))],
+    ['xl/styles.xml', `${head}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i+1}.xml`, sheetXml(s.rows)]),
+  ]);
+}
+function overview(){
+  const need = data.exercises.filter(e => required.has(e.key));
+  const used = new Set();
+  const sheetName = n => { let base = n.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28) || 'Klas', x = base, i = 2; while (used.has(x.toLowerCase())) x = base + ' ' + i++; used.add(x.toLowerCase()); return x; };
+  const total = { name:sheetName('Overzicht'), rows:[['Klas', 'Leerling', 'Volledig ingediend', 'Geslaagd', 'Van', ...need.map(e => e.name), 'Andere bestanden']] };
+  const sheets = [total];
+  for (const k of classNames()){
+    const rows = [['Leerling', 'Oefening', 'JSON', 'PDF', 'Resultaat', 'Pogingen', 'Tijd (s)', 'Blokken', 'Stappen', 'Opmerkingen']];
+    for (const s of studentsOf(k)){
+      const t = studentStatus(s), cells = need.map(e => cell(s, e));
+      total.rows.push([k, s.name, t.complete, t.solved, t.total, ...cells.map(c => c.label), s.other.join(', ')]);
+      need.forEach((e, i) => { const c = cells[i], j = c.j && !c.j.error ? c.j : null;
+        rows.push([s.name, e.name, c.j ? 'ja' : 'nee', c.pdf ? 'ja' : 'nee', c.label.replace(/^[✔✖] /, ''), j?.attempts ?? '', j?.seconds ?? '', j?.blocks ?? '', j?.steps ?? '', c.notes.join('; ')]); });
+    }
+    sheets.push({ name:sheetName(k), rows });
+  }
+  return makeXlsx(sheets);
+}
+$('excel').onclick = () => {
+  const url = URL.createObjectURL(overview());
+  const a = h('a', { href:url, download:'parimaze_overzicht.xlsx' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// ---------- Laden ----------
+async function load(file){
+  if (!file) return;
+  $('status').textContent = 'Bezig met nakijken…';
+  $('results').hidden = true;
+  try {
+    const zip = await readZip(await file.arrayBuffer());
+    if (!zip.classes.size) throw new Error('Geen klasmappen met leerlingmappen gevonden.');
+    data = analyse(zip);
+    required = new Set(data.exercises.map(e => e.key));
+    currentClass = classNames()[0];
+    render();
+    $('results').hidden = false;
+    $('status').textContent = `${file.name}: ${data.classes.size} klas(sen) gelezen.`;
+  } catch (e){ console.error(e); $('status').textContent = 'Laden mislukt: ' + e.message; }
+}
+$('file').onchange = () => { load($('file').files[0]); $('file').value = ''; };
+for (const t of ['dragover', 'dragleave', 'drop']) window.addEventListener(t, e => {
+  e.preventDefault();
+  $('drop').classList.toggle('over', t === 'dragover');
+  if (t === 'drop') load(e.dataTransfer.files[0]);
+});
+
+</script>
+</body>
+</html>
